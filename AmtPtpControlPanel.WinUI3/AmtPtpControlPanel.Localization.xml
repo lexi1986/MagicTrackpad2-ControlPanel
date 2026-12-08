@@ -49,6 +49,10 @@
     <String id="LiveView.Palm">Palm</String>
     <String id="LiveView.Pressure">pressure</String>
     <String id="LiveView.Hovering">hovering</String>
+    <String id="Admin.SyncNeeded">After a driver update, the USB and Bluetooth settings differ. Press Apply to use the settings shown here for both.</String>
+    <String id="Admin.BatteryBluetooth">The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings &gt; Bluetooth &amp; devices.</String>
+    <String id="Admin.Restart">Restart as administrator</String>
+    <String id="Message.ElevatedApplyFailed">The settings could not be saved.</String>
   </Language>
 
   <Language id="it">
@@ -508,5 +512,59 @@
     <String id="LiveView.Palm">손바닥</String>
     <String id="LiveView.Pressure">압력</String>
     <String id="LiveView.Hovering">떠 있음</String>
+  </Language>
+  <Language id="nl">
+    <String id="Main">Magic Trackpad 2-configuratiescherm</String>
+    <String id="Section.ClickFeedbackMacOS">Klikopties van macOS</String>
+    <String id="ctlMacOSClickOptions">Klikopties van macOS gebruiken:</String>
+    <String id="ctlSilentClicking">Stil klikken</String>
+    <String id="Section.ClickStrength">Klikkracht</String>
+    <String id="ctlLightLabel">Licht</String>
+    <String id="ctlMediumLabel">Gemiddeld</String>
+    <String id="ctlFirmLabel">Stevig</String>
+    <String id="Section.ClickFeedbackOther">Klikopties die macOS niet heeft</String>
+    <String id="ctlDisableFeedback">Haptische feedback en de Force Touch-knop volledig uitschakelen</String>
+    <String id="ctlMaximumFeedback">Maximale haptische feedback (erg klikkerig en luid!)</String>
+    <String id="groupBox3">Als je je vinger van de trackpad haalt</String>
+    <String id="ctlStopDoNothing">Niets doen</String>
+    <String id="ctlStopPressure">De aanwijzer stoppen als de druk kleiner is dan of gelijk is aan</String>
+    <String id="ctlStopPressureLabel">eenheden. (0 betekent geen druk; 0 is een goede waarde)</String>
+    <String id="ctlStopSize">De aanwijzer stoppen als het aanraakoppervlak kleiner is dan of gelijk is aan</String>
+    <String id="ctlStopSizeLabel">eenheden. (7 is een goede waarde)</String>
+    <String id="groupBox4">Overige opties</String>
+    <String id="ctlIgnoreNearFingers">Invoer negeren van vingers die het oppervlak van de trackpad niet raken</String>
+    <String id="ctlIgnoreButtonFinger">Invoer negeren van de vinger waarmee je op de Force Touch-knop klikt (handig bij slepen, bijvoorbeeld als je met je duim klikt en met je wijsvinger de aanwijzer beweegt)</String>
+    <String id="ctlPalmRejection">Handpalmherkenning</String>
+    <String id="ctlInvertMovement">Omhoog/omlaag en links/rechts omkeren (voor ondersteboven gebruik)</String>
+    <String id="ctlAllowNonAdminAccess">GEAVANCEERD: apps zonder beheerdersrechten met de drivers laten communiceren</String>
+    <String id="Section.Battery">Batterij</String>
+    <String id="ctlBatteryUpdate">Batterij bijwerken</String>
+    <String id="ctlTouchpadSettings">Touchpad-instellingen van Windows</String>
+    <String id="ctlApply">Toepassen</String>
+    <String id="ctlLanguage">Taal van de interface</String>
+    <String id="Link.GitHub">Project op GitHub</String>
+    <String id="Message.Error">Fout</String>
+    <String id="Message.NoDevice">Geen Magic Trackpad 2 gevonden die via USB of Bluetooth is verbonden.</String>
+    <String id="Message.PressureInvalid">De druk moet groter dan of gelijk aan 0 zijn.</String>
+    <String id="Message.SizeInvalid">De grootte moet groter dan of gelijk aan 0 zijn.</String>
+    <String id="Message.RegistryWriteError">Fout bij het schrijven naar het register: {0}</String>
+    <String id="Message.ElevatedApplyFailed">De instellingen konden niet worden opgeslagen.</String>
+    <String id="Battery.LastUpdated">Batterij ({0}) --- LAATST BIJGEWERKT: {1}</String>
+    <String id="Section.LiveView">Live weergave</String>
+    <String id="LiveView.Hint">Raak de trackpad aan</String>
+    <String id="LiveView.Error">De trackpad kon niet worden uitgelezen.</String>
+    <String id="LiveView.PadColor">Kleur van de trackpad</String>
+    <String id="LiveView.PadWhite">Wit</String>
+    <String id="LiveView.PadBlack">Zwart</String>
+    <String id="LiveView.ShowHover">Vingers tonen die boven het oppervlak zweven</String>
+    <String id="LiveView.ShowDetails">Details van aanrakingen tonen</String>
+    <String id="LiveView.StopWarning">Vingers kunnen bij het optillen even blijven hangen, omdat "{0}" niet op "{1}" staat.</String>
+    <String id="LiveView.Finger">Vinger</String>
+    <String id="LiveView.Palm">Handpalm</String>
+    <String id="LiveView.Pressure">druk</String>
+    <String id="LiveView.Hovering">zwevend</String>
+    <String id="Admin.SyncNeeded">Na een driverupdate verschillen de instellingen voor USB en Bluetooth. Klik op Toepassen om de instellingen die hier staan voor allebei te gebruiken.</String>
+    <String id="Admin.BatteryBluetooth">Het batterijniveau via Bluetooth kan alleen als beheerder worden uitgelezen. Windows toont het ook onder Instellingen &gt; Bluetooth en apparaten.</String>
+    <String id="Admin.Restart">Opnieuw starten als beheerder</String>
   </Language>
 </Localization>

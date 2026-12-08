@@ -8,6 +8,9 @@ namespace AmtPtpControlPanel.WinUI3
 
         public App()
         {
+            // When started as the elevated helper, apply the settings and exit before any UI.
+            Elevation.RunHelperIfRequested();
+
             InitializeComponent();
             LocalizationManager.Initialize();
         }

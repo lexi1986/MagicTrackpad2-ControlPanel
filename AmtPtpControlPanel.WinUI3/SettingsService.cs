@@ -19,6 +19,46 @@ namespace AmtPtpControlPanel.WinUI3
         public int PalmRejection = 0;
         public int InvertMovement = 0;
         public int AllowNonAdminAccess = 0;
+
+        /// <summary>
+        /// Returns every setting as name/value pairs, in the order the drivers know them.
+        /// Used to hand the settings to the elevated helper process on its command line.
+        /// </summary>
+        public IEnumerable<KeyValuePair<string, int>> GetValues()
+        {
+            yield return new("ButtonDisabled", ButtonDisabled);
+            yield return new("FeedbackClick", FeedbackClick);
+            yield return new("FeedbackRelease", FeedbackRelease);
+            yield return new("StopPressure", StopPressure);
+            yield return new("StopSize", StopSize);
+            yield return new("IgnoreButtonFinger", IgnoreButtonFinger);
+            yield return new("IgnoreNearFingers", IgnoreNearFingers);
+            yield return new("PalmRejection", PalmRejection);
+            yield return new("InvertMovement", InvertMovement);
+            yield return new("AllowNonAdminAccess", AllowNonAdminAccess);
+        }
+
+        /// <summary>
+        /// Sets one setting by name. Returns false for a name the drivers do not know, so
+        /// the elevated helper never writes anything but the known values.
+        /// </summary>
+        public bool TrySetValue(string name, int value)
+        {
+            switch (name)
+            {
+                case "ButtonDisabled": ButtonDisabled = value; return true;
+                case "FeedbackClick": FeedbackClick = value; return true;
+                case "FeedbackRelease": FeedbackRelease = value; return true;
+                case "StopPressure": StopPressure = value; return true;
+                case "StopSize": StopSize = value; return true;
+                case "IgnoreButtonFinger": IgnoreButtonFinger = value; return true;
+                case "IgnoreNearFingers": IgnoreNearFingers = value; return true;
+                case "PalmRejection": PalmRejection = value; return true;
+                case "InvertMovement": InvertMovement = value; return true;
+                case "AllowNonAdminAccess": AllowNonAdminAccess = value; return true;
+                default: return false;
+            }
+        }
     }
 
     public static class SettingsService
@@ -35,19 +75,9 @@ namespace AmtPtpControlPanel.WinUI3
         private const string SystemServicesBase =
             @"SYSTEM\CurrentControlSet\Services";
 
+        // Derived from TrackpadSettings.GetValues so the list cannot drift from it.
         private static readonly string[] ValueNames =
-        {
-            "ButtonDisabled",
-            "FeedbackClick",
-            "FeedbackRelease",
-            "StopPressure",
-            "StopSize",
-            "IgnoreButtonFinger",
-            "IgnoreNearFingers",
-            "PalmRejection",
-            "InvertMovement",
-            "AllowNonAdminAccess",
-        };
+            new TrackpadSettings().GetValues().Select(v => v.Key).ToArray();
 
         public static TrackpadSettings Load()
         {
@@ -135,6 +165,40 @@ namespace AmtPtpControlPanel.WinUI3
             return changed;
         }
 
+        /// <summary>
+        /// Read-only check for what <see cref="SyncMissingValues"/> would fix: true if both
+        /// drivers are installed and a value exists in only one of their Parameters keys.
+        /// Lets the Control Panel tell a non-elevated user to press Apply instead of
+        /// asking for elevation at startup.
+        /// </summary>
+        public static bool NeedsSync()
+        {
+            try
+            {
+                using (RegistryKey? usbService = Registry.LocalMachine.OpenSubKey(WudfServicesBase + @"\AmtPtpDeviceUsbUm"))
+                using (RegistryKey? btService = Registry.LocalMachine.OpenSubKey(SystemServicesBase + @"\AmtPtpHidFilter"))
+                {
+                    if (usbService == null || btService == null)
+                        return false;
+
+                    using (RegistryKey? usb = usbService.OpenSubKey("Parameters"))
+                    using (RegistryKey? bt = btService.OpenSubKey("Parameters"))
+                    {
+                        foreach (string name in ValueNames)
+                        {
+                            if ((GetInt32(usb, name) == null) != (GetInt32(bt, name) == null))
+                                return true;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return false;
+        }
+
         private static RegistryKey? OpenParametersForWriting(string serviceKeyPath)
         {
             using (RegistryKey? service = Registry.LocalMachine.OpenSubKey(serviceKeyPath, true))
@@ -167,16 +231,8 @@ namespace AmtPtpControlPanel.WinUI3
                 using (RegistryKey device = services.CreateSubKey(serviceName, true))
                 using (RegistryKey parameters = device.CreateSubKey("Parameters", true))
                 {
-                    parameters.SetValue("ButtonDisabled", s.ButtonDisabled);
-                    parameters.SetValue("FeedbackClick", s.FeedbackClick);
-                    parameters.SetValue("FeedbackRelease", s.FeedbackRelease);
-                    parameters.SetValue("StopPressure", s.StopPressure);
-                    parameters.SetValue("StopSize", s.StopSize);
-                    parameters.SetValue("IgnoreButtonFinger", s.IgnoreButtonFinger);
-                    parameters.SetValue("IgnoreNearFingers", s.IgnoreNearFingers);
-                    parameters.SetValue("PalmRejection", s.PalmRejection);
-                    parameters.SetValue("InvertMovement", s.InvertMovement);
-                    parameters.SetValue("AllowNonAdminAccess", s.AllowNonAdminAccess);
+                    foreach (KeyValuePair<string, int> value in s.GetValues())
+                        parameters.SetValue(value.Key, value.Value);
                 }
             }
         }

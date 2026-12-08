@@ -1,10 +1,22 @@
-on: workflow_dispatch
+# Builds on every push and pull request, so build breaks show up right away, and
+# on demand. Every run uploads the same artifacts; nothing is published or signed.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+  pull_request:
+
+# A newer push to the same branch or pull request cancels the older, unfinished build.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build Driver Package and Control Panel
+    # Uploading artifacts needs no write access to the repository.
     permissions:
-      contents: write
+      contents: read
     runs-on: windows-2022
     steps:
 
@@ -48,6 +60,8 @@ jobs:
           msbuild.exe ./AmtPtpHidFilter/AmtPtpHidFilter.vcxproj -p:Configuration=Release -p:Platform=ARM64
           dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-x64
           dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-arm64
+          dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-x64-folder
+          dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-arm64-folder
           echo -e '.OPTION EXPLICIT\n.Set CabinetFileCountThreshold=0\n.Set FolderFileCountThreshold=0\n.Set FolderSizeThreshold=0\n.Set MaxCabinetSize=0\n.Set MaxDiskFileCount=0\n.Set MaxDiskSize=0\n.Set CompressionType=MSZIP\n.Set Cabinet=on\n.Set Compress=on\n.Set CabinetNameTemplate=drivers_x64.cab\n.Set DestinationDir=AMD64\nbuild\\AmtPtpDevice_AMD64.inf\tAmtPtpDevice.inf\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\x64\\Release\\AmtPtpDeviceUsbUm.dll\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\x64\\Release\\AmtPtpHidFilter.sys\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\x64\\Release\\AmtPtpDeviceUsbUm.pdb\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\x64\\Release\\AmtPtpHidFilter.pdb\n' > x64.ddf
           echo -e '.OPTION EXPLICIT\n.Set CabinetFileCountThreshold=0\n.Set FolderFileCountThreshold=0\n.Set FolderSizeThreshold=0\n.Set MaxCabinetSize=0\n.Set MaxDiskFileCount=0\n.Set MaxDiskSize=0\n.Set CompressionType=MSZIP\n.Set Cabinet=on\n.Set Compress=on\n.Set CabinetNameTemplate=drivers_arm64.cab\n.Set DestinationDir=ARM64\nbuild\\AmtPtpDevice_ARM64.inf\tAmtPtpDevice.inf\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\ARM64\\Release\\AmtPtpDeviceUsbUm.dll\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\ARM64\\Release\\AmtPtpHidFilter.sys\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\ARM64\\Release\\AmtPtpDeviceUsbUm.pdb\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\ARM64\\Release\\AmtPtpHidFilter.pdb\n' > arm64.ddf
           makecab -f x64.ddf && makecab -f arm64.ddf
@@ -55,6 +69,13 @@ jobs:
           cp AmtPtpControlPanel.WinUI3/bin/publish/win-x64/AmtPtpControlPanel.WinUI3.exe result/AmtPtpControlPanel.WinUI3-amd64.exe
           cp AmtPtpControlPanel.WinUI3/bin/publish/win-arm64/AmtPtpControlPanel.WinUI3.exe result/AmtPtpControlPanel.WinUI3-arm64.exe
           mv disk1/*.cab result/
+
+      - name: Zip Portable Control Panel
+        shell: pwsh
+        run: |
+          # Folder builds start faster than the single exe, which unpacks itself on every launch.
+          Compress-Archive -Path AmtPtpControlPanel.WinUI3/bin/publish/win-x64-folder/* -DestinationPath result/AmtPtpControlPanel.WinUI3-amd64-portable.zip
+          Compress-Archive -Path AmtPtpControlPanel.WinUI3/bin/publish/win-arm64-folder/* -DestinationPath result/AmtPtpControlPanel.WinUI3-arm64-portable.zip
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4

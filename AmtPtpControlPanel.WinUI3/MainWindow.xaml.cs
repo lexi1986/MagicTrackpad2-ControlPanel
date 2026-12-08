@@ -71,13 +71,25 @@ namespace AmtPtpControlPanel.WinUI3
             PopulateLanguageCombo();
             LoadLiveViewOptions();
 
+            ApplyShieldIcon.Visibility = Elevation.IsElevated ? Visibility.Collapsed : Visibility.Visible;
+
             // Installing or updating the driver empties the USB driver's settings, so it
             // falls back to its defaults while Bluetooth keeps the user's settings. Copy
-            // anything missing across and let the drivers pick it up.
-            if (SettingsService.SyncMissingValues())
+            // anything missing across and let the drivers pick it up. Without elevation the
+            // keys cannot be written here: the UI already shows the merged values, and
+            // pressing Apply writes them to both drivers.
+            if (Elevation.IsElevated)
             {
-                UsbDevice.ReloadSettings();
-                BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
+                if (SettingsService.SyncMissingValues())
+                {
+                    UsbDevice.ReloadSettings();
+                    BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
+                }
+            }
+            else if (SettingsService.NeedsSync())
+            {
+                ShowAdminInfo(T("Admin.SyncNeeded",
+                    "After a driver update, the USB and Bluetooth settings differ. Press Apply to use the settings shown here for both."));
             }
 
             LoadSettings();
@@ -136,6 +148,7 @@ namespace AmtPtpControlPanel.WinUI3
                 "zh" => "中文",
                 "ja" => "日本語",
                 "ko" => "한국어",
+                "nl" => "Nederlands",
                 _ => "English"
             };
         }
@@ -206,7 +219,8 @@ namespace AmtPtpControlPanel.WinUI3
             LiveView.ApplyLocalization();
 
             TouchpadSettingsButton.Content = T("ctlTouchpadSettings", "Windows Touchpad Settings");
-            ApplyButton.Content = T("ctlApply", "Apply");
+            ApplyButtonText.Text = T("ctlApply", "Apply");
+            RestartElevatedButton.Content = T("Admin.Restart", "Restart as administrator");
             GitHubLink.Content = T("Link.GitHub", "Project on GitHub");
         }
 
@@ -372,9 +386,17 @@ namespace AmtPtpControlPanel.WinUI3
             {
                 if (await SaveSettingsAsync())
                 {
-                    UsbDevice.ReloadSettings();
-                    BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
+                    // The elevated helper already asked both drivers to reload.
+                    if (Elevation.IsElevated)
+                    {
+                        UsbDevice.ReloadSettings();
+                        BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
+                    }
+
                     UpdateLiveViewStopWarning(StopDoNothing.IsChecked != true);
+
+                    if (AdminInfoBar.IsOpen && AdminInfoBar.Tag as string == "sync")
+                        AdminInfoBar.IsOpen = false;
                 }
             }
             finally
@@ -410,6 +432,11 @@ namespace AmtPtpControlPanel.WinUI3
                 ShowBattery("Bluetooth", level);
             else if (UsbDevice.GetBattery(out level))
                 ShowBattery("USB", level);
+            else if (!Elevation.IsElevated && BtDevice.LastOpenError == BtDevice.ERROR_ACCESS_DENIED)
+                // The Bluetooth driver is installed, but its control device is admin-only.
+                ShowAdminInfo(T("Admin.BatteryBluetooth",
+                    "The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings > Bluetooth & devices."),
+                    tag: "battery");
             else if (showErrorOnFailure)
                 await ShowErrorAsync(
                     T("Message.Error", "Error"),
@@ -501,6 +528,23 @@ namespace AmtPtpControlPanel.WinUI3
             s.InvertMovement = InvertMovement.IsChecked == true ? 1 : 0;
             s.AllowNonAdminAccess = AllowNonAdminAccess.IsChecked == true ? 1 : 0;
 
+            if (!Elevation.IsElevated)
+            {
+                switch (await Elevation.ApplySettingsElevatedAsync(s))
+                {
+                    case ElevatedApplyResult.Ok:
+                        return true;
+                    case ElevatedApplyResult.Cancelled:
+                        // The user declined the UAC prompt: nothing was written, nothing to report.
+                        return false;
+                    default:
+                        await ShowErrorAsync(
+                            T("Message.Error", "Error"),
+                            T("Message.ElevatedApplyFailed", "The settings could not be saved."));
+                        return false;
+                }
+            }
+
             try
             {
                 SettingsService.Save(s);
@@ -513,6 +557,25 @@ namespace AmtPtpControlPanel.WinUI3
                     string.Format(T("Message.RegistryWriteError", "Error writing to the registry: {0}"), ex.Message));
                 return false;
             }
+        }
+
+        private void ShowAdminInfo(string message, string tag = "sync")
+        {
+            // The sync message asks for an action, so a battery hint must not replace it.
+            if (tag != "sync" && AdminInfoBar.IsOpen && AdminInfoBar.Tag as string == "sync")
+                return;
+
+            AdminInfoBar.Message = message;
+            AdminInfoBar.Tag = tag;
+            // Restarting elevated only helps with things the helper cannot do (the battery).
+            RestartElevatedButton.Visibility = tag == "battery" ? Visibility.Visible : Visibility.Collapsed;
+            AdminInfoBar.IsOpen = true;
+        }
+
+        private void RestartElevatedButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (Elevation.RestartElevated())
+                Close();
         }
 
         private static bool TryReadInt(NumberBox box, out int value)

@@ -135,6 +135,14 @@ namespace AmtPtpControlPanel.WinUI3
             out uint lpBytesReturned,
             IntPtr lpOverlapped);
 
+        /// <summary>
+        /// Win32 error of the last failed attempt to open the control device, or 0.
+        /// ERROR_ACCESS_DENIED (5) means the driver is there but the process is not elevated.
+        /// </summary>
+        public static int LastOpenError { get; private set; }
+
+        public const int ERROR_ACCESS_DENIED = 5;
+
         public static bool SendIoctl(uint code)
         {
             return ExecuteIoctl(code, out _, false);
@@ -163,7 +171,12 @@ namespace AmtPtpControlPanel.WinUI3
                     IntPtr.Zero);
 
                 if (hDevice.IsInvalid)
+                {
+                    LastOpenError = Marshal.GetLastWin32Error();
                     return false;
+                }
+
+                LastOpenError = 0;
 
                 uint outBufferSize = 0;
                 if (expectData)

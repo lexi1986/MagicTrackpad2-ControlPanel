@@ -20,8 +20,14 @@ controls).
 3. Build and run.
 
 The app is configured as an **unpackaged, self-contained Windows App SDK**
-application and keeps the `requireAdministrator` manifest, because it writes to
-`HKLM` and talks to the trackpad driver control devices.
+application. It runs **without administrator rights** (`asInvoker`): reading the
+settings, the live view and the USB battery level work as a normal user. When you
+press **Apply**, the app starts itself elevated with `--apply-settings Name=Value ...`;
+Windows shows the UAC prompt, and that short-lived helper writes the settings to
+`HKLM`, asks both drivers to reload them and exits without showing a window
+(see `Elevation.cs`). The Bluetooth battery level in the app needs administrator
+rights, because the Bluetooth driver's control device is admin-only; Windows
+Settings shows it either way.
 
 > If your machine already has the matching Windows App SDK runtime installed and
 > you prefer framework-dependent deployment, set
@@ -61,6 +67,18 @@ dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-x64
 dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-arm64
 ```
 
+### Portable folder (faster startup)
+
+The `win-x64-folder` and `win-arm64-folder` profiles publish the same
+self-contained app as a folder instead of a single exe, so nothing has to be
+unpacked at launch:
+
+```powershell
+dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-x64-folder
+```
+
+The build workflow zips these as `AmtPtpControlPanel.WinUI3-<arch>-portable.zip`.
+
 ## Project layout
 
 | File | Purpose |
@@ -70,7 +88,8 @@ dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-arm64
 | `SettingsService.cs` | Reads/writes the UMDF + HID filter registry parameters |
 | `DeviceInterop.cs` | Named-pipe (USB) and `DeviceIoControl` (Bluetooth) calls |
 | `LocalizationManager.cs` | Loads embedded translations and persists the UI language in the registry |
-| `app.manifest` | Admin elevation and DPI settings |
+| `Elevation.cs` | Elevation check and the elevated `--apply-settings` helper |
+| `app.manifest` | Execution level (`asInvoker`) and DPI settings |
 
 ## Notes
 
