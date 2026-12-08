@@ -11,6 +11,12 @@ namespace AmtPtpControlPanel.WinUI3
             // When started as the elevated helper, apply the settings and exit before any UI.
             Elevation.RunHelperIfRequested();
 
+            // One Control Panel per session: a second start shows the running one's window.
+            if (!SingleInstance.TryStart())
+                Environment.Exit(0);
+
+            Autostart.RepairPath();
+
             InitializeComponent();
             LocalizationManager.Initialize();
         }
@@ -24,6 +30,12 @@ namespace AmtPtpControlPanel.WinUI3
             window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1121, 774));
 
             _window = window;
+            SingleInstance.ShowRequested += () => window.DispatcherQueue.TryEnqueue(window.ShowFromTray);
+
+            // Started with Windows: stay in the notification area until the icon is clicked.
+            if (Autostart.StartedFromAutostart && window.HasTrayIcon)
+                return;
+
             window.Activate();
         }
     }

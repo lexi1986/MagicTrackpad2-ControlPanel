@@ -9,50 +9,120 @@
 
     <Grid x:Name="RootGrid" Background="Transparent">
         <Grid.Resources>
-            <Style x:Key="CardStyle" TargetType="Border">
+            <!-- A whole card that is a button: shortcuts and links -->
+            <Style x:Key="NavCardButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="MinHeight" Value="68" />
+                <Setter Property="Padding" Value="16,12,16,12" />
+                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+            </Style>
+            <!-- Quick setting tile, like Control Center on a Mac -->
+            <Style x:Key="QuickTileStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="Height" Value="92" />
+                <Setter Property="Padding" Value="16,14,16,12" />
+                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+            </Style>
+            <Style x:Key="PagePanelStyle" TargetType="StackPanel">
+                <Setter Property="MaxWidth" Value="1000" />
+                <Setter Property="Padding" Value="36,8,36,32" />
+                <Setter Property="Spacing" Value="4" />
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Style>
+            <!-- The card with the animated gesture at the top of a page -->
+            <Style x:Key="PreviewCardStyle" TargetType="Border">
+                <Setter Property="Margin" Value="0,16,0,4" />
+                <Setter Property="Padding" Value="24,28,24,20" />
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="Padding" Value="20" />
+                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
             </Style>
-
-            <Style x:Key="CardTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="18" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Margin" Value="0,0,0,4" />
+            <Style x:Key="PreviewCaptionStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="Margin" Value="0,22,0,0" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
-
-            <Style x:Key="SettingsIconTileStyle" TargetType="Border">
-                <Setter Property="Width" Value="32" />
-                <Setter Property="Height" Value="32" />
-                <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="HorizontalAlignment" Value="Left" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="Background" Value="Transparent" />
+            <Style x:Key="NoteStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Margin" Value="1,-2,0,6" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
         </Grid.Resources>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="48" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header (also used as the custom draggable title bar) -->
-        <StackPanel x:Name="HeaderPanel" Grid.Row="0" Padding="32,48,32,8" Spacing="4">
+        <!-- Custom title bar (draggable) -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0,0,0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border
+                Width="20"
+                Height="15"
+                VerticalAlignment="Center"
+                BorderBrush="{ThemeResource TextFillColorSecondaryBrush}"
+                BorderThickness="1.5"
+                CornerRadius="3" />
             <TextBlock
                 x:Name="TitleText"
-                Style="{StaticResource TitleTextBlockStyle}"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Style="{StaticResource CaptionTextBlockStyle}"
                 Text="Magic Trackpad 2 Control Panel" />
-        </StackPanel>
+        </Grid>
 
-        <!-- Settings -->
-        <ScrollViewer Grid.Row="1" Padding="32,8,32,16">
-            <StackPanel Spacing="8">
+        <NavigationView
+            x:Name="NavView"
+            Grid.Row="1"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            IsTitleBarAutoPaddingEnabled="False"
+            OpenPaneLength="268"
+            PaneDisplayMode="Left"
+            SelectionChanged="NavView_SelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="NavOverview" Tag="overview">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavPoint" Tag="point">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C9;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavScroll" Tag="scroll">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xED5F;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavGestures" Tag="gestures">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEDA4;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavLive" Tag="live">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE890;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Name="NavGeneral" Tag="general">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
                 <!-- Shown when running without administrator rights and something needs them -->
                 <InfoBar
                     x:Name="AdminInfoBar"
+                    Margin="36,12,36,0"
+                    MaxWidth="928"
                     IsClosable="True"
                     IsOpen="False"
                     Severity="Informational">
@@ -61,461 +131,423 @@
                     </InfoBar.ActionButton>
                 </InfoBar>
 
-                <!-- Battery -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <Border Style="{StaticResource SettingsIconTileStyle}">
-                                <FontIcon
-                                    x:Name="BatteryIcon"
-                                    Glyph="&#xF608;"
-                                    FontFamily="Segoe MDL2 Assets"
-                                    FontSize="28"
-                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center" />
+                <ScrollViewer x:Name="PageScroller" Grid.Row="1">
+                    <Grid>
+
+                        <!-- ==================== Overview ==================== -->
+                        <StackPanel x:Name="PageOverview" Style="{StaticResource PagePanelStyle}">
+                            <TextBlock x:Name="OverviewTitle" Style="{StaticResource PageTitleStyle}" />
+
+                            <!-- Hero: the trackpad, its connection and battery -->
+                            <Grid
+                                Margin="0,16,0,0"
+                                Padding="32,28,32,28"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                ColumnSpacing="40"
+                                CornerRadius="{ThemeResource OverlayCornerRadius}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <local:GesturePreview x:Name="HeroPreview" VerticalAlignment="Center" />
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+                                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Magic Trackpad 2" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <!-- ThemeResource here, so the colors follow the app theme, not the Windows theme -->
+                                        <Grid VerticalAlignment="Center">
+                                            <Ellipse x:Name="StatusDotNone" Width="10" Height="10" Fill="{ThemeResource SystemFillColorNeutralBrush}" />
+                                            <Ellipse x:Name="StatusDotOk" Width="10" Height="10" Fill="{ThemeResource SystemFillColorSuccessBrush}" Visibility="Collapsed" />
+                                            <Ellipse x:Name="StatusDotWarn" Width="10" Height="10" Fill="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+                                        </Grid>
+                                        <TextBlock x:Name="StatusText" VerticalAlignment="Center" Style="{StaticResource BodyTextBlockStyle}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        x:Name="DriverText"
+                                        Margin="18,-6,0,0"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}" />
+
+                                    <StackPanel Margin="0,8,0,0" Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <FontIcon x:Name="BatteryIcon" FontFamily="Segoe MDL2 Assets" FontSize="24" Glyph="&#xEC02;" />
+                                            <TextBlock x:Name="BatteryPercentText" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        </StackPanel>
+                                        <ProgressBar x:Name="BatteryProgressBar" Width="240" HorizontalAlignment="Left" Maximum="100" Minimum="0" Value="0" />
+                                        <TextBlock x:Name="BatteryStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+
+                                    <Button x:Name="RefreshButton" Margin="0,6,0,0" Click="RefreshButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                                            <TextBlock x:Name="RefreshButtonText" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Quick settings -->
+                            <TextBlock x:Name="QuickTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleButton x:Name="QuickTap" Click="QuickTile_Click" Style="{StaticResource QuickTileStyle}">
+                                    <Grid>
+                                        <FontIcon HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="20" Glyph="&#xF271;" />
+                                        <StackPanel VerticalAlignment="Bottom">
+                                            <TextBlock x:Name="QuickTapText" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                            <TextBlock x:Name="QuickTapState" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.8" />
+                                        </StackPanel>
+                                    </Grid>
+                                </ToggleButton>
+                                <ToggleButton x:Name="QuickNatural" Grid.Column="1" Click="QuickTile_Click" Style="{StaticResource QuickTileStyle}">
+                                    <Grid>
+                                        <FontIcon HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="20" Glyph="&#xED5F;" />
+                                        <StackPanel VerticalAlignment="Bottom">
+                                            <TextBlock x:Name="QuickNaturalText" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                            <TextBlock x:Name="QuickNaturalState" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.8" />
+                                        </StackPanel>
+                                    </Grid>
+                                </ToggleButton>
+                                <ToggleButton x:Name="QuickZoom" Grid.Column="2" Click="QuickTile_Click" Style="{StaticResource QuickTileStyle}">
+                                    <Grid>
+                                        <FontIcon HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="20" Glyph="&#xE8A3;" />
+                                        <StackPanel VerticalAlignment="Bottom">
+                                            <TextBlock x:Name="QuickZoomText" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                            <TextBlock x:Name="QuickZoomState" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.8" />
+                                        </StackPanel>
+                                    </Grid>
+                                </ToggleButton>
+                            </Grid>
+
+                            <TextBlock x:Name="ShortcutsTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <Button x:Name="GoPoint" Click="GoToPage_Click" Tag="point" Style="{StaticResource NavCardButtonStyle}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="20" Glyph="&#xE7C9;" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="GoPointTitle" />
+                                        <TextBlock x:Name="GoPointDesc" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE76C;" />
+                                </Grid>
+                            </Button>
+                            <Button x:Name="GoScroll" Click="GoToPage_Click" Tag="scroll" Style="{StaticResource NavCardButtonStyle}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="20" Glyph="&#xED5F;" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="GoScrollTitle" />
+                                        <TextBlock x:Name="GoScrollDesc" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE76C;" />
+                                </Grid>
+                            </Button>
+                            <Button x:Name="GoGestures" Click="GoToPage_Click" Tag="gestures" Style="{StaticResource NavCardButtonStyle}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="20" Glyph="&#xEDA4;" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="GoGesturesTitle" />
+                                        <TextBlock x:Name="GoGesturesDesc" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE76C;" />
+                                </Grid>
+                            </Button>
+                            <Button x:Name="GoLive" Click="GoToPage_Click" Tag="live" Style="{StaticResource NavCardButtonStyle}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="20" Glyph="&#xE890;" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="GoLiveTitle" />
+                                        <TextBlock x:Name="GoLiveDesc" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE76C;" />
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- ==================== Point & Click ==================== -->
+                        <StackPanel x:Name="PagePoint" Style="{StaticResource PagePanelStyle}">
+                            <TextBlock x:Name="PointTitle" Style="{StaticResource PageTitleStyle}" />
+                            <Border Style="{StaticResource PreviewCardStyle}">
+                                <StackPanel>
+                                    <local:GesturePreview x:Name="PointPreview" />
+                                    <TextBlock x:Name="PointCaption" Style="{StaticResource PreviewCaptionStyle}" />
+                                </StackPanel>
                             </Border>
-                            <TextBlock
-                                x:Name="BatteryTitle"
-                                Margin="0"
-                                Style="{StaticResource CardTitleStyle}"
-                                VerticalAlignment="Center"
-                                Text="Battery" />
-                        </StackPanel>
 
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="PointingTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <local:SettingsCard x:Name="TrackingSpeedCard" Glyph="&#xE8B0;">
+                                <StackPanel Width="280">
+                                    <Slider x:Name="TrackingSpeedSlider" Maximum="20" Minimum="1" StepFrequency="1" TickFrequency="2" TickPlacement="Outside" ValueChanged="TrackingSpeedSlider_ValueChanged" />
+                                    <Grid>
+                                        <TextBlock x:Name="SlowLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                        <TextBlock x:Name="FastLabel" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </Grid>
+                                </StackPanel>
+                            </local:SettingsCard>
 
-                            <StackPanel Spacing="8" VerticalAlignment="Center">
-                                <ProgressBar
-                                    x:Name="BatteryProgressBar"
-                                    Height="16"
-                                    Maximum="100"
-                                    Minimum="0"
-                                    Value="0" />
-                                <TextBlock
-                                    x:Name="BatteryStatusText"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Style="{StaticResource CaptionTextBlockStyle}" />
-                            </StackPanel>
-
-                            <Button
-                                x:Name="UpdateBatteryButton"
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                Click="UpdateBatteryButton_Click"
-                                Content="Update Battery" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- Live view -->
-                <Expander
-                    x:Name="LiveViewExpander"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    IsExpanded="False"
-                    Expanding="LiveViewExpander_Expanding"
-                    Collapsed="LiveViewExpander_Collapsed">
-                        <Expander.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="12" Padding="0,16,0,16">
-                                <Border Style="{StaticResource SettingsIconTileStyle}">
-                                    <Path
-                                        Width="24"
-                                        Height="24"
-                                        Stretch="Uniform"
-                                        Data="M 4,4 H 20 A 3,3 0 0 1 23,7 V 17 A 3,3 0 0 1 20,20 H 4 A 3,3 0 0 1 1,17 V 7 A 3,3 0 0 1 4,4 Z M 10,11 A 2,2 0 1 1 14,11 A 2,2 0 1 1 10,11 Z"
-                                        Stroke="{ThemeResource TextFillColorPrimaryBrush}"
-                                        StrokeThickness="1.2"
-                                        Fill="Transparent"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock
-                                    x:Name="LiveViewTitle"
-                                    Margin="0"
-                                    Style="{StaticResource CardTitleStyle}"
-                                    VerticalAlignment="Center"
-                                    Text="Live view" />
-                            </StackPanel>
-                        </Expander.Header>
-                        <StackPanel Spacing="12">
-
-                        <local:TrackpadLiveView x:Name="LiveView" />
-
-                        <TextBlock
-                            x:Name="LiveViewStopWarning"
-                            HorizontalAlignment="Center"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            TextAlignment="Center"
-                            TextWrapping="Wrap"
-                            Visibility="Collapsed" />
-
-                        <StackPanel
-                            HorizontalAlignment="Center"
-                            Orientation="Horizontal"
-                            Spacing="24">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock
-                                    x:Name="PadColorLabel"
-                                    VerticalAlignment="Center"
-                                    Text="Trackpad color" />
-                                <ComboBox
-                                    x:Name="PadColorComboBox"
-                                    MinWidth="110"
-                                    VerticalAlignment="Center"
-                                    SelectionChanged="PadColorComboBox_SelectionChanged">
-                                    <ComboBoxItem x:Name="PadColorWhite" Content="White" />
-                                    <ComboBoxItem x:Name="PadColorBlack" Content="Black" />
+                            <TextBlock x:Name="ClickingTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <local:SettingsCard x:Name="ClickModeCard" Glyph="&#xE7C9;" RequiresApply="True">
+                                <ComboBox x:Name="ClickModeCombo" MinWidth="280" SelectionChanged="ClickModeCombo_SelectionChanged">
+                                    <ComboBoxItem x:Name="ClickModeMacOS" />
+                                    <ComboBoxItem x:Name="ClickModeMax" />
+                                    <ComboBoxItem x:Name="ClickModeOff" />
                                 </ComboBox>
-                            </StackPanel>
-                            <CheckBox
-                                x:Name="ShowHoverCheckBox"
-                                VerticalAlignment="Center"
-                                Click="LiveViewOption_Click"
-                                Content="Show fingers hovering over the surface" />
-                            <CheckBox
-                                x:Name="ShowDetailsCheckBox"
-                                VerticalAlignment="Center"
-                                Click="LiveViewOption_Click"
-                                Content="Show touch details" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="ClickStrengthCard" Glyph="&#xE9E9;" RequiresApply="True">
+                                <StackPanel Width="280">
+                                    <Slider x:Name="FeedbackSlider" Maximum="2" Minimum="0" SnapsTo="Ticks" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" Value="1" ValueChanged="DriverSetting_Changed" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="LightLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                        <TextBlock x:Name="MediumLabel" Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextAlignment="Center" />
+                                        <TextBlock x:Name="FirmLabel" Grid.Column="2" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextAlignment="Right" />
+                                    </Grid>
+                                </StackPanel>
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="SilentClickingCard" Glyph="&#xE74F;" RequiresApply="True">
+                                <ToggleSwitch x:Name="SilentClicking" Toggled="DriverSetting_Changed" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="TapToClickCard" Glyph="&#xF271;">
+                                <ToggleSwitch x:Name="TapToClick" Toggled="WindowsSetting_Toggled" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="SecondaryClickCard" Glyph="&#xE8C7;">
+                                <ComboBox x:Name="SecondaryClickCombo" MinWidth="280" SelectionChanged="SecondaryClickCombo_SelectionChanged">
+                                    <ComboBoxItem x:Name="SecondaryTwoFingers" />
+                                    <ComboBoxItem x:Name="SecondaryCorner" />
+                                    <ComboBoxItem x:Name="SecondaryBoth" />
+                                    <ComboBoxItem x:Name="SecondaryOff" />
+                                </ComboBox>
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="TapDragCard" Glyph="&#xE7C5;">
+                                <ToggleSwitch x:Name="TapDrag" Toggled="WindowsSetting_Toggled" />
+                            </local:SettingsCard>
+
+                            <TextBlock x:Name="PrecisionTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock x:Name="PrecisionNote" Style="{StaticResource NoteStyle}" />
+                            <local:SettingsCard x:Name="StopModeCard" Glyph="&#xE8B0;" RequiresApply="True">
+                                <ComboBox x:Name="StopModeCombo" MinWidth="280" SelectionChanged="StopModeCombo_SelectionChanged">
+                                    <ComboBoxItem x:Name="StopModeNothing" />
+                                    <ComboBoxItem x:Name="StopModePressure" />
+                                    <ComboBoxItem x:Name="StopModeSize" />
+                                </ComboBox>
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="ThresholdCard" Glyph="&#xEC4A;" RequiresApply="True">
+                                <Grid>
+                                    <NumberBox x:Name="StopPressureValue" Width="140" Minimum="0" SpinButtonPlacementMode="Compact" Value="0" ValueChanged="NumberBox_ValueChanged" />
+                                    <NumberBox x:Name="StopSizeValue" Width="140" Minimum="0" SpinButtonPlacementMode="Compact" Value="7" Visibility="Collapsed" ValueChanged="NumberBox_ValueChanged" />
+                                </Grid>
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="PalmRejectionCard" Glyph="&#xEDA4;" RequiresApply="True">
+                                <ToggleSwitch x:Name="PalmRejection" Toggled="DriverSetting_Changed" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="IgnoreNearFingersCard" Glyph="&#xED5F;" RequiresApply="True">
+                                <ToggleSwitch x:Name="IgnoreNearFingers" Toggled="DriverSetting_Changed" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="IgnoreButtonFingerCard" Glyph="&#xF271;" RequiresApply="True">
+                                <ToggleSwitch x:Name="IgnoreButtonFinger" Toggled="DriverSetting_Changed" />
+                            </local:SettingsCard>
                         </StackPanel>
-                    </StackPanel>
-                    </Expander>
 
-                <!-- macOS click options -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    IsExpanded="False">
-                        <Expander.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="12" Padding="0,16,0,16">
-                                <Border Style="{StaticResource SettingsIconTileStyle}">
-                                    <Path
-                                        Width="24"
-                                        Height="24"
-                                        Stretch="Uniform"
-                                        Data="M 12.152,6.896 C 11.204,6.896 9.737,5.818 8.192,5.856 C 6.152,5.883 4.282,7.039 3.231,8.87 C 1.114,12.545 2.685,17.973 4.75,20.96 C 5.763,22.414 6.958,24.05 8.542,23.999 C 10.062,23.934 10.632,23.012 12.477,23.012 C 14.308,23.012 14.827,23.999 16.437,23.96 C 18.074,23.934 19.113,22.48 20.113,21.012 C 21.269,19.324 21.749,17.687 21.775,17.597 C 21.736,17.584 18.593,16.376 18.555,12.74 C 18.529,9.7 21.035,8.246 21.152,8.181 C 19.723,6.091 17.529,5.857 16.762,5.805 C 14.762,5.649 13.087,6.895 12.152,6.895 Z M 15.53,3.83 C 16.373,2.818 16.93,1.403 16.775,0 C 15.568,0.052 14.113,0.805 13.243,1.818 C 12.463,2.714 11.789,4.156 11.97,5.532 C 13.308,5.636 14.685,4.844 15.529,3.831 Z"
-                                        Stroke="{ThemeResource TextFillColorPrimaryBrush}"
-                                        StrokeThickness="1.2"
-                                        Fill="Transparent"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock
-                                    x:Name="ClickFeedbackTitle"
-                                    Margin="0"
-                                    Style="{StaticResource CardTitleStyle}"
-                                    VerticalAlignment="Center"
-                                    Text="MacOS click options" />
-                            </StackPanel>
-                        </Expander.Header>
-                        <StackPanel Spacing="12">
-
-                        <RadioButton
-                            x:Name="MacOSClickOptions"
-                            Content="Use macOS Click Options:"
-                            Checked="ClickOptions_Checked" />
-
-                        <StackPanel x:Name="MacOSOptionsPanel" Padding="28,0,0,0" Orientation="Horizontal" Spacing="48">
-                            <StackPanel Spacing="8">
-                                <TextBlock
-                                    x:Name="ClickStrengthLabel"
-                                    Style="{StaticResource BodyTextBlockStyle}"
-                                    Text="Click strength" />
-
-                                <Slider
-                                    x:Name="FeedbackSlider"
-                                    Width="360"
-                                    HorizontalAlignment="Left"
-                                    Maximum="2"
-                                    Minimum="0"
-                                    SnapsTo="Ticks"
-                                    StepFrequency="1"
-                                    TickFrequency="1"
-                                    Value="1" />
-
-                                <Grid Width="360" HorizontalAlignment="Left">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock
-                                        x:Name="LightLabel"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="Light" />
-                                    <TextBlock
-                                        x:Name="MediumLabel"
-                                        Grid.Column="1"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="Medium"
-                                        TextAlignment="Center" />
-                                    <TextBlock
-                                        x:Name="FirmLabel"
-                                        Grid.Column="2"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="Firm"
-                                        TextAlignment="Right" />
-                                </Grid>
-                            </StackPanel>
-
-                            <CheckBox x:Name="SilentClicking" Content="Silent clicking" VerticalAlignment="Center" />
+                        <!-- ==================== Scroll & Zoom ==================== -->
+                        <StackPanel x:Name="PageScroll" Style="{StaticResource PagePanelStyle}">
+                            <TextBlock x:Name="ScrollTitle" Style="{StaticResource PageTitleStyle}" />
+                            <Border Style="{StaticResource PreviewCardStyle}">
+                                <StackPanel>
+                                    <local:GesturePreview x:Name="ScrollPreview" />
+                                    <TextBlock x:Name="ScrollCaption" Style="{StaticResource PreviewCaptionStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="ScrollNote" Margin="1,8,0,6" Style="{StaticResource NoteStyle}" />
+                            <local:SettingsCard x:Name="NaturalScrollCard" Glyph="&#xED5F;">
+                                <ToggleSwitch x:Name="NaturalScroll" Toggled="WindowsSetting_Toggled" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="PanCard" Glyph="&#xE8CB;">
+                                <ToggleSwitch x:Name="PanToggle" Toggled="WindowsSetting_Toggled" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="ZoomCard" Glyph="&#xE8A3;">
+                                <ToggleSwitch x:Name="ZoomToggle" Toggled="WindowsSetting_Toggled" />
+                            </local:SettingsCard>
                         </StackPanel>
-                    </StackPanel>
-                    </Expander>
 
-                <!-- Non-macOS click options -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    IsExpanded="False">
-                        <Expander.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="12" Padding="0,16,0,16">
-                                <Border Style="{StaticResource SettingsIconTileStyle}">
-                                    <FontIcon
-                                        Glyph="&#xE90F;"
-                                        FontFamily="Segoe MDL2 Assets"
-                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock
-                                    x:Name="ClickFeedbackOtherTitle"
-                                    Margin="0"
-                                    Style="{StaticResource CardTitleStyle}"
-                                    VerticalAlignment="Center"
-                                    Text="Click options not available in macOS" />
-                            </StackPanel>
-                        </Expander.Header>
-                        <StackPanel Spacing="12">
-
-                        <RadioButton
-                            x:Name="DisableFeedback"
-                            Content="Disable haptic feedback and force touch button completely"
-                            Checked="ClickOptions_Checked" />
-
-                        <RadioButton
-                            x:Name="MaximumFeedback"
-                            Content="Maximum haptic feedback (very clicky and loud!)"
-                            Checked="ClickOptions_Checked" />
-                    </StackPanel>
-                    </Expander>
-
-                <!-- Lift finger behavior -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    IsExpanded="False">
-                        <Expander.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="12" Padding="0,16,0,16">
-                                <Border Style="{StaticResource SettingsIconTileStyle}">
-                                    <FontIcon
-                                        Glyph="&#xED5F;"
-                                        FontFamily="Segoe MDL2 Assets"
-                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock
-                                    x:Name="LiftFingerTitle"
-                                    Margin="0"
-                                    Style="{StaticResource CardTitleStyle}"
-                                    VerticalAlignment="Center"
-                                    Text="When you lift your finger from the trackpad" />
-                            </StackPanel>
-                        </Expander.Header>
-                        <StackPanel Spacing="12">
-
-                        <RadioButton
-                            x:Name="StopDoNothing"
-                            Content="Do nothing"
-                            Checked="StopOptions_Checked" />
-
-                        <RadioButton x:Name="StopPressure" Checked="StopOptions_Checked">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    x:Name="StopPressureText"
-                                    VerticalAlignment="Top"
-                                    Text="Stop the pointer if the pressure is less than or equal to" />
-                                <Grid
-                                    Grid.Column="1"
-                                    ColumnSpacing="8"
-                                    VerticalAlignment="Top">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <NumberBox
-                                        x:Name="StopPressureValue"
-                                        Width="110"
-                                        Margin="0,-6,0,0"
-                                        VerticalAlignment="Top"
-                                        Minimum="0"
-                                        SpinButtonPlacementMode="Compact"
-                                        Value="0" />
-                                    <TextBlock
-                                        x:Name="StopPressureLabelText"
-                                        Grid.Column="1"
-                                        VerticalAlignment="Top"
-                                        TextWrapping="Wrap"
-                                        Text="units. (0 means no pressure; 0 is a good value)" />
+                        <!-- ==================== More Gestures ==================== -->
+                        <StackPanel x:Name="PageGestures" Style="{StaticResource PagePanelStyle}">
+                            <TextBlock x:Name="GesturesTitle" Style="{StaticResource PageTitleStyle}" />
+                            <Border Style="{StaticResource PreviewCardStyle}">
+                                <StackPanel>
+                                    <local:GesturePreview x:Name="GesturesPreview" />
+                                    <TextBlock x:Name="GesturesCaption" Style="{StaticResource PreviewCaptionStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="GesturesNote" Margin="1,8,0,6" Style="{StaticResource NoteStyle}" />
+                            <local:SettingsCard x:Name="GestureTaskViewCard" Glyph="&#xE7C4;">
+                                <TextBlock x:Name="GestureTaskViewHow" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="GestureDesktopCard" Glyph="&#xE7F8;">
+                                <TextBlock x:Name="GestureDesktopHow" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="GestureSwitchAppsCard" Glyph="&#xE8AB;">
+                                <TextBlock x:Name="GestureSwitchAppsHow" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="GestureSearchCard" Glyph="&#xE721;">
+                                <TextBlock x:Name="GestureSearchHow" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="GestureDesktopsCard" Glyph="&#xE737;">
+                                <TextBlock x:Name="GestureDesktopsHow" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="GestureNotificationsCard" Glyph="&#xEA8F;">
+                                <TextBlock x:Name="GestureNotificationsHow" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </local:SettingsCard>
+                            <Button x:Name="GesturesWindowsButton" Margin="0,8,0,0" Click="TouchpadSettingsButton_Click" Style="{StaticResource NavCardButtonStyle}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="20" Glyph="&#xE713;" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="GesturesWindowsTitle" />
+                                        <TextBlock x:Name="GesturesWindowsDesc" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE8A7;" />
                                 </Grid>
-                            </Grid>
-                        </RadioButton>
+                            </Button>
+                        </StackPanel>
 
-                        <RadioButton x:Name="StopSize" Checked="StopOptions_Checked">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    x:Name="StopSizeText"
-                                    VerticalAlignment="Top"
-                                    Text="Stop the pointer if the size of the touch area is less than or equal to" />
-                                <Grid
-                                    Grid.Column="1"
-                                    ColumnSpacing="8"
-                                    VerticalAlignment="Top">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <NumberBox
-                                        x:Name="StopSizeValue"
-                                        Width="110"
-                                        Margin="0,-6,0,0"
-                                        VerticalAlignment="Top"
-                                        Minimum="0"
-                                        SpinButtonPlacementMode="Compact"
-                                        Value="7" />
+                        <!-- ==================== Live view ==================== -->
+                        <StackPanel x:Name="PageLive" Style="{StaticResource PagePanelStyle}">
+                            <TextBlock x:Name="LiveViewTitle" Style="{StaticResource PageTitleStyle}" />
+                            <Border Style="{StaticResource PreviewCardStyle}" Padding="24">
+                                <StackPanel Spacing="12">
+                                    <local:TrackpadLiveView x:Name="LiveView" />
                                     <TextBlock
-                                        x:Name="StopSizeLabelText"
-                                        Grid.Column="1"
-                                        VerticalAlignment="Top"
-                                        TextWrapping="Wrap"
-                                        Text="units. (7 is a good value)" />
-                                </Grid>
-                            </Grid>
-                        </RadioButton>
-                    </StackPanel>
-                    </Expander>
-
-                <!-- Other options -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    IsExpanded="False">
-                        <Expander.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="12" Padding="0,16,0,16">
-                                <Border Style="{StaticResource SettingsIconTileStyle}">
-                                    <FontIcon
-                                        Glyph="&#xE713;"
-                                        FontFamily="Segoe MDL2 Assets"
-                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                        x:Name="LiveViewStopWarning"
                                         HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock
-                                    x:Name="OtherOptionsTitle"
-                                    Margin="0"
-                                    Style="{StaticResource CardTitleStyle}"
-                                    VerticalAlignment="Center"
-                                    Text="Other options" />
-                            </StackPanel>
-                        </Expander.Header>
-                        <StackPanel Spacing="12">
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        TextAlignment="Center"
+                                        TextWrapping="Wrap"
+                                        Visibility="Collapsed" />
+                                </StackPanel>
+                            </Border>
+                            <local:SettingsCard x:Name="PadColorCard" Glyph="&#xE790;">
+                                <ComboBox x:Name="PadColorComboBox" MinWidth="160" SelectionChanged="PadColorComboBox_SelectionChanged">
+                                    <ComboBoxItem x:Name="PadColorWhite" />
+                                    <ComboBoxItem x:Name="PadColorBlack" />
+                                </ComboBox>
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="ShowHoverCard" Glyph="&#xED5F;">
+                                <ToggleSwitch x:Name="ShowHoverToggle" Toggled="LiveViewOption_Toggled" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="ShowDetailsCard" Glyph="&#xE946;">
+                                <ToggleSwitch x:Name="ShowDetailsToggle" Toggled="LiveViewOption_Toggled" />
+                            </local:SettingsCard>
+                        </StackPanel>
 
-                        <CheckBox x:Name="IgnoreNearFingers" Content="Ignore input from fingers not touching the trackpad surface" />
-                        <CheckBox x:Name="PalmRejection" Content="Palm Rejection" />
+                        <!-- ==================== General ==================== -->
+                        <StackPanel x:Name="PageGeneral" Style="{StaticResource PagePanelStyle}">
+                            <TextBlock x:Name="GeneralTitle" Style="{StaticResource PageTitleStyle}" />
 
-                        <CheckBox x:Name="IgnoreButtonFinger">
-                            <TextBlock
-                                x:Name="IgnoreButtonFingerText"
-                                Text="Ignore input from the finger used to click the force touch button (useful for dragging, if you use your thumb to click the button and your index finger to move the pointer, for example)"
-                                TextWrapping="Wrap" />
-                        </CheckBox>
+                            <TextBlock x:Name="AppSectionTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <!-- Takes effect right away (HKCU Run key), not via Apply -->
+                            <local:SettingsCard x:Name="StartWithWindowsCard" Glyph="&#xE7E8;">
+                                <ToggleSwitch x:Name="StartWithWindows" Toggled="StartWithWindows_Toggled" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="LanguageCard" Glyph="&#xE774;">
+                                <ComboBox x:Name="LanguageComboBox" MinWidth="220" SelectionChanged="LanguageComboBox_SelectionChanged" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="ThemeCard" Glyph="&#xE790;">
+                                <ComboBox x:Name="ThemeCombo" MinWidth="220" SelectionChanged="ThemeCombo_SelectionChanged">
+                                    <ComboBoxItem x:Name="ThemeSystem" />
+                                    <ComboBoxItem x:Name="ThemeLight" />
+                                    <ComboBoxItem x:Name="ThemeDark" />
+                                </ComboBox>
+                            </local:SettingsCard>
 
-                        <CheckBox x:Name="InvertMovement">
-                            <TextBlock
-                                x:Name="InvertMovementText"
-                                Text="Invert up/down and left/right (for upside-down use)"
-                                TextWrapping="Wrap" />
-                        </CheckBox>
+                            <TextBlock x:Name="TouchpadSectionTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <local:SettingsCard x:Name="KeepActiveCard" Glyph="&#xE962;">
+                                <ToggleSwitch x:Name="KeepActiveWithMouse" Toggled="WindowsSetting_Toggled" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="SensitivityCard" Glyph="&#xE765;">
+                                <ComboBox x:Name="SensitivityCombo" MinWidth="220" SelectionChanged="SensitivityCombo_SelectionChanged">
+                                    <ComboBoxItem x:Name="Sensitivity0" />
+                                    <ComboBoxItem x:Name="Sensitivity1" />
+                                    <ComboBoxItem x:Name="Sensitivity2" />
+                                    <ComboBoxItem x:Name="Sensitivity3" />
+                                    <ComboBoxItem x:Name="Sensitivity4" />
+                                </ComboBox>
+                            </local:SettingsCard>
 
-                        <CheckBox x:Name="AllowNonAdminAccess">
-                            <TextBlock
-                                x:Name="AllowNonAdminAccessText"
-                                Text="ADVANCED: Let non-admin apps communicate with the drivers"
-                                TextWrapping="Wrap" />
-                        </CheckBox>
+                            <TextBlock x:Name="AdvancedSectionTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <local:SettingsCard x:Name="InvertMovementCard" Glyph="&#xE8AB;" RequiresApply="True">
+                                <ToggleSwitch x:Name="InvertMovement" Toggled="DriverSetting_Changed" />
+                            </local:SettingsCard>
+                            <local:SettingsCard x:Name="AllowNonAdminAccessCard" Glyph="&#xE7EF;" RequiresApply="True">
+                                <ToggleSwitch x:Name="AllowNonAdminAccess" Toggled="DriverSetting_Changed" />
+                            </local:SettingsCard>
 
+                            <TextBlock x:Name="WindowsSectionTitle" Style="{StaticResource SectionHeaderStyle}" />
+                            <Button x:Name="TouchpadSettingsButton" Click="TouchpadSettingsButton_Click" Style="{StaticResource NavCardButtonStyle}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="20" Glyph="&#xE713;" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TouchpadSettingsTitle" />
+                                        <TextBlock x:Name="TouchpadSettingsDesc" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE8A7;" />
+                                </Grid>
+                            </Button>
+
+                            <TextBlock x:Name="AboutText" Margin="1,24,0,0" Style="{StaticResource NoteStyle}" />
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- Apply bar: appears when a driver setting (shield) was changed -->
+                <Border
+                    x:Name="FooterBar"
+                    Grid.Row="2"
+                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0"
+                    Visibility="Collapsed">
+                    <Grid MaxWidth="1000" Padding="36,14,36,18" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon VerticalAlignment="Center" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Glyph="&#xEA18;" />
                         <TextBlock
-                            x:Name="LanguageLabel"
+                            x:Name="FooterHint"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
                             Style="{StaticResource BodyTextBlockStyle}"
-                            Text="UI language" />
-
-                        <ComboBox
-                            x:Name="LanguageComboBox"
-                            HorizontalAlignment="Left"
-                            MinWidth="180"
-                            SelectionChanged="LanguageComboBox_SelectionChanged" />
-                    </StackPanel>
-                    </Expander>
-
-            </StackPanel>
-        </ScrollViewer>
-
-        <!-- Footer actions -->
-        <Grid Grid.Row="2" Padding="32,8,32,24" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <HyperlinkButton
-                x:Name="GitHubLink"
-                Grid.Column="0"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Bottom"
-                Content="Project on GitHub"
-                NavigateUri="https://github.com/vitoplantamura/MagicTrackpad2ForWindows" />
-
-            <Button
-                x:Name="TouchpadSettingsButton"
-                Grid.Column="1"
-                Click="TouchpadSettingsButton_Click"
-                Content="Windows Touchpad Settings" />
-
-            <Button
-                x:Name="ApplyButton"
-                Grid.Column="2"
-                Click="ApplyButton_Click"
-                Style="{StaticResource AccentButtonStyle}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <!-- Shield: Windows will ask for permission (hidden when already elevated) -->
-                    <FontIcon
-                        x:Name="ApplyShieldIcon"
-                        FontFamily="Segoe MDL2 Assets"
-                        FontSize="14"
-                        Glyph="&#xEA18;" />
-                    <TextBlock x:Name="ApplyButtonText" Text="Apply" />
-                </StackPanel>
-            </Button>
-        </Grid>
-
+                            TextWrapping="Wrap" />
+                        <Button x:Name="RevertButton" Grid.Column="2" MinWidth="110" Click="RevertButton_Click" />
+                        <Button
+                            x:Name="ApplyButton"
+                            Grid.Column="3"
+                            MinWidth="140"
+                            Click="ApplyButton_Click"
+                            Style="{StaticResource AccentButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <!-- Shield: Windows will ask for permission (hidden when already elevated) -->
+                                <FontIcon x:Name="ApplyShieldIcon" FontFamily="Segoe MDL2 Assets" FontSize="14" Glyph="&#xEA18;" />
+                                <TextBlock x:Name="ApplyButtonText" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+        </NavigationView>
     </Grid>
 </Window>

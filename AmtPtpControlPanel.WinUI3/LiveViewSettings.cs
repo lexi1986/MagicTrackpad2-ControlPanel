@@ -28,7 +28,7 @@ namespace AmtPtpControlPanel.WinUI3
             set => Write("LiveViewShowDetails", value ? 1 : 0);
         }
 
-        private static int Read(string name, int fallback)
+        internal static int Read(string name, int fallback)
         {
             try
             {
@@ -45,7 +45,7 @@ namespace AmtPtpControlPanel.WinUI3
             return fallback;
         }
 
-        private static void Write(string name, int value)
+        internal static void Write(string name, int value)
         {
             try
             {
@@ -58,6 +58,16 @@ namespace AmtPtpControlPanel.WinUI3
             {
                 // Cosmetic preference; ignore failures.
             }
+        }
+    }
+
+    /// <summary>App theme: 0 = follow Windows, 1 = light, 2 = dark. Stored next to the live view preferences.</summary>
+    public static class ThemeSettings
+    {
+        public static int Theme
+        {
+            get => Math.Clamp(LiveViewSettings.Read("Theme", 0), 0, 2);
+            set => LiveViewSettings.Write("Theme", value);
         }
     }
 }
