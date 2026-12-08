@@ -41,6 +41,12 @@ jobs:
           name: source-code-${{ steps.create_tarball.outputs.commit_sha }}
           path: .tarball/source-${{ steps.create_tarball.outputs.commit_sha }}.tar.gz
 
+      # The Control Panel targets .NET 10 (LTS); install its SDK rather than rely on the runner image.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 

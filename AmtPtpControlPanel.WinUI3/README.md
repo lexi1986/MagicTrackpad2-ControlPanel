@@ -11,7 +11,7 @@ controls).
 - Visual Studio 2022 with the **.NET desktop development** workload
 - **Windows App SDK** (the project uses the `Microsoft.WindowsAppSDK`
   NuGet package, so it is restored automatically)
-- .NET 8 SDK
+- .NET 10 SDK (.NET 8 is out of support since November 10, 2026)
 
 ## Build & run
 
