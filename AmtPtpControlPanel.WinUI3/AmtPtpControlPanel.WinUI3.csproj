@@ -25,6 +25,8 @@
   <ItemGroup>
     <EmbeddedResource Include="AmtPtpControlPanel.Localization.xml" LogicalName="AmtPtpControlPanel.WinUI3.AmtPtpControlPanel.Localization.xml" />
     <EmbeddedResource Include="Resources\Icon1.ico" LogicalName="AmtPtpControlPanel.WinUI3.Icon1.ico" />
+    <!-- Notification area icon, drawn per size by Resources\make-tray-icon.py. -->
+    <EmbeddedResource Include="Resources\Tray.ico" LogicalName="AmtPtpControlPanel.WinUI3.Tray.ico" />
   </ItemGroup>
 
 </Project>

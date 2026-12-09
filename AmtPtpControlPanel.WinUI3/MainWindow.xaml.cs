@@ -78,27 +78,13 @@ namespace AmtPtpControlPanel.WinUI3
             // Use the Magic Trackpad icon for the window (Alt+Tab, Task View,
             // taskbar) instead of the default generated WinUI icon. The .ico is
             // embedded so it also works in single-file deployments.
-            string? iconPath = null;
-            try
-            {
-                string path = Path.Combine(Path.GetTempPath(), "AmtPtpControlPanel.WinUI3.Icon1.ico");
-                using (Stream? stream = typeof(MainWindow).Assembly.GetManifestResourceStream("AmtPtpControlPanel.WinUI3.Icon1.ico"))
-                {
-                    if (stream != null)
-                    {
-                        using (FileStream file = File.Create(path))
-                        {
-                            stream.CopyTo(file);
-                        }
-                        AppWindow.SetIcon(path);
-                        iconPath = path;
-                    }
-                }
-            }
-            catch
-            {
-                // The icon is cosmetic; keep the default if anything fails.
-            }
+            string? windowIcon = ExtractIcon("AmtPtpControlPanel.WinUI3.Icon1.ico");
+            if (windowIcon != null)
+                AppWindow.SetIcon(windowIcon);
+
+            // The notification area gets its own icon: a silver trackpad drawn for each
+            // small size, as the photo-style app icon turns into a blur at 16 px.
+            string? iconPath = ExtractIcon("AmtPtpControlPanel.WinUI3.Tray.ico") ?? windowIcon;
 
             _deviceChangeTimer = CreateTimer(TimeSpan.FromSeconds(2), async () => await RefreshStatusAsync());
             _settingChangeTimer = CreateTimer(TimeSpan.FromMilliseconds(400), LoadTouchpad);
@@ -150,6 +136,29 @@ namespace AmtPtpControlPanel.WinUI3
             LoadTouchpad();
             UpdateTrayTexts();
             DispatcherQueue.TryEnqueue(async () => await RefreshStatusAsync());
+        }
+
+        /// <summary>Writes an embedded .ico to the temp folder (Windows loads icons from a file).</summary>
+        private static string? ExtractIcon(string resource)
+        {
+            try
+            {
+                using Stream? stream = typeof(MainWindow).Assembly.GetManifestResourceStream(resource);
+                if (stream == null)
+                    return null;
+
+                string path = Path.Combine(Path.GetTempPath(), resource);
+                using (FileStream file = File.Create(path))
+                {
+                    stream.CopyTo(file);
+                }
+                return path;
+            }
+            catch
+            {
+                // The icon is cosmetic; keep the default if anything fails.
+                return null;
+            }
         }
 
         private DispatcherQueueTimer CreateTimer(TimeSpan interval, Action tick)
