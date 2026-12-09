@@ -92,8 +92,9 @@ Op 2026-12-09 met een echte Magic Trackpad 2 (USB-C-model, PID 0324) via Bluetoo
 | USB-kabel erin | Bluetooth laat los, USB-driver `AmtPtpDeviceUsbUm` actief, trackpad werkt |
 | Batterij via USB | 84%, na het aanzetten van *Drivertoegang zonder beheerdersrechten* en de kabel opnieuw insteken |
 | Kabel eruit en erin | Status en batterij binnen 3 seconden terug |
+| Gebaren met drie en vier vingers | Werken |
 
-**Nog niet getest:** de snelle schakelaars in het systeemvakmenu, en de gebaren met drie en vier vingers op de trackpad. Via USB geeft één onderdeel van de trackpad (`MI_00`, *USB Input Device*) foutcode 10; de trackpad zelf (`MI_01`) werkt gewoon.
+**Nog niet getest:** de snelle schakelaars in het systeemvakmenu. Via USB geeft één onderdeel van de trackpad (`MI_00`, *USB Input Device*) foutcode 10; de trackpad zelf (`MI_01`) werkt gewoon.
 
 ### Wat we onderweg ontdekten
 
