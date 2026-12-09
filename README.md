@@ -103,7 +103,32 @@ Op 2026-12-09 met een echte Magic Trackpad 2 (USB-C-model, PID 0324) via Bluetoo
 - **Batterij via USB alleen met drivertoegang.** De USB-driver geeft het batterijniveau via een named pipe die standaard alleen beheerders mogen openen. Met *Drivertoegang zonder beheerdersrechten* (Algemeen) aan mag de app het wel; de driver leest die instelling pas na opnieuw insteken. Zonder die instelling toont de app nu *Driver actief* met uitleg, in plaats van ten onrechte *Driver niet actief*.
 - **Batterij via Bluetooth zonder beheerdersrechten.** De Bluetooth-driver geeft het batterijniveau alleen aan beheerders. De app gebruikt dan het niveau dat Windows zelf bijhoudt (dat bleek te werken). Volgorde: Bluetooth-driver, USB-driver, Windows.
 
-## Installeren en bouwen
+## Installeren
+
+Download `MagicTrackpad2-Setup-<versie>-x64.exe` bij de releases en start hem. De installer:
+
+- installeert de driver (v2.3, door Microsoft ondertekend) en het configuratiescherm in één keer;
+- zet een snelkoppeling in Start en optioneel op het bureaublad, en start de app desgewenst met Windows;
+- staat in *Apps > Geïnstalleerde apps* om te verwijderen; daarbij vraagt hij of de driver ook weg moet.
+
+Vereist Windows 11 x64; de Windows-touchpadinstellingen in de app vereisen 24H2 of nieuwer. De installer is (nog) niet ondertekend: SmartScreen toont *Onbekende uitgever*, kies *Meer info > Toch uitvoeren*. Controleer eventueel de SHA-256 uit het `.sha256`-bestand bij de release.
+
+Verwijder eerst andere trackpad-drivers of -tools (imbushuo, de Apple-driver uit 2021, Magic Utilities, Trackpad++).
+
+**Stil installeren**, bijvoorbeeld als Win32-app in Intune:
+
+```powershell
+MagicTrackpad2-Setup-1.0.0-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="autostart"
+```
+
+| | |
+|---|---|
+| Verwijderen | `"C:\Program Files\Magic Trackpad 2 Control Panel\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES` (laat de driver staan) |
+| Detection rule | Bestand `C:\Program Files\Magic Trackpad 2 Control Panel\AmtPtpControlPanel.WinUI3.exe`, versie 1.0.0.0 of hoger |
+
+*Starten met Windows* is een instelling per gebruiker. Bij installatie als SYSTEM komt die niet bij de gebruiker terecht; die zet hem dan in de app aan.
+
+## Zelf bouwen
 
 **Driver:** zie [`install/README.md`](install/README.md). Kort gezegd: zip uitpakken en als beheerder:
 
@@ -111,7 +136,15 @@ Op 2026-12-09 met een echte Magic Trackpad 2 (USB-C-model, PID 0324) via Bluetoo
 pnputil /add-driver AmtPtpDevice.inf /install
 ```
 
-**Configuratiescherm bouwen** (vereist de .NET 10 SDK):
+**Installer bouwen** (vereist de .NET 10 SDK en Inno Setup 6: `winget install JRSoftware.InnoSetup`):
+
+```powershell
+.\installer\build-installer.ps1 -Version 1.0.0
+```
+
+Resultaat: `installer\output\MagicTrackpad2-Setup-1.0.0-x64.exe` plus een `.sha256`. Het script controleert de hash van de driver-zip, publiceert de app met het versienummer erin en draait Inno Setup. De afbeelding in de wizard komt uit `installer/make-wizard-image.py` (Pillow).
+
+**Alleen het configuratiescherm bouwen** (vereist de .NET 10 SDK):
 
 ```powershell
 cd AmtPtpControlPanel.WinUI3
