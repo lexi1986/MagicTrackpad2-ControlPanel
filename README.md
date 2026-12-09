@@ -78,7 +78,7 @@ De Magic Trackpad ondersteunt geen Swift Pair, dus de app zoekt zelf. Zolang er 
 
 ## Getest
 
-Op 2026-12-09 met een echte Magic Trackpad 2 (USB-C-model, PID 0324) via Bluetooth, op Windows 11 25H2:
+Op 2026-12-09 met een echte Magic Trackpad 2 (USB-C-model, PID 0324) via Bluetooth en USB, op Windows 11 25H2:
 
 | Test | Resultaat |
 |---|---|
@@ -89,12 +89,17 @@ Op 2026-12-09 met een echte Magic Trackpad 2 (USB-C-model, PID 0324) via Bluetoo
 | Toepassen, UAC geweigerd | Niets gewijzigd, geen foutmelding, balk blijft staan |
 | Trackpad uit en weer aan | Status volgt binnen enkele seconden |
 | Windows-instellingen uit de app | Direct actief, oorspronkelijke waarden exact teruggezet na de test |
+| USB-kabel erin | Bluetooth laat los, USB-driver `AmtPtpDeviceUsbUm` actief, trackpad werkt |
+| Batterij via USB | 84%, na het aanzetten van *Drivertoegang zonder beheerdersrechten* en de kabel opnieuw insteken |
+| Kabel eruit en erin | Status en batterij binnen 3 seconden terug |
 
-**Nog niet getest:** verbinding via de USB-kabel (USB-driver en batterij via USB), de snelle schakelaars in het systeemvakmenu, en de gebaren met drie en vier vingers op de trackpad.
+**Nog niet getest:** de snelle schakelaars in het systeemvakmenu, en de gebaren met drie en vier vingers op de trackpad. Via USB geeft één onderdeel van de trackpad (`MI_00`, *USB Input Device*) foutcode 10; de trackpad zelf (`MI_01`) werkt gewoon.
 
-### Twee dingen die we onderweg ontdekten
+### Wat we onderweg ontdekten
 
 - **Na uitzetten blijft de trackpad lang "aanwezig".** Windows laat de Bluetooth-apparaten van een gekoppelde trackpad altijd staan, en haalt het HID-apparaat pas weg als de verbinding officieel verbroken is: gemeten **51 seconden** na het uitzetten. De Bluetooth-verbinding zelf meldt het binnen enkele seconden. De app kijkt daarom naar allebei.
+- **USB-instellingen leeg na de eerste keer via USB.** Toen de trackpad voor het eerst via USB werd aangesloten, waren de driver-instellingen voor USB leeg: via USB werkte de trackpad dus met de standaardwaarden (stil klikken uit). De app ziet dat en vraagt om *Toepassen*, dat de instellingen naar beide drivers schrijft.
+- **Batterij via USB alleen met drivertoegang.** De USB-driver geeft het batterijniveau via een named pipe die standaard alleen beheerders mogen openen. Met *Drivertoegang zonder beheerdersrechten* (Algemeen) aan mag de app het wel; de driver leest die instelling pas na opnieuw insteken. Zonder die instelling toont de app nu *Driver actief* met uitleg, in plaats van ten onrechte *Driver niet actief*.
 - **Batterij via Bluetooth zonder beheerdersrechten.** De Bluetooth-driver geeft het batterijniveau alleen aan beheerders. De app gebruikt dan het niveau dat Windows zelf bijhoudt (dat bleek te werken). Volgorde: Bluetooth-driver, USB-driver, Windows.
 
 ## Installeren en bouwen

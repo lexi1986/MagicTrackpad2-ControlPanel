@@ -25,6 +25,10 @@ namespace AmtPtpControlPanel.WinUI3
             return Send(CmdReloadSettings) == null;
         }
 
+        /// <summary>True when the last call found the pipe but was not allowed to open it:
+        /// the driver runs, but only lets administrators in (AllowNonAdminAccess is off).</summary>
+        public static bool LastAccessDenied { get; private set; }
+
         public static bool GetBattery(out uint result)
         {
             object? r = Send(CmdGetBattery);
@@ -40,6 +44,7 @@ namespace AmtPtpControlPanel.WinUI3
 
         private static object? Send(byte cmd)
         {
+            LastAccessDenied = false;
             try
             {
                 using (NamedPipeClientStream pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut))
@@ -80,6 +85,11 @@ namespace AmtPtpControlPanel.WinUI3
             catch (TimeoutException)
             {
                 return "Timed out waiting for driver pipe.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                LastAccessDenied = true;
+                return "Access to the driver pipe was denied.";
             }
             catch (Exception ex)
             {

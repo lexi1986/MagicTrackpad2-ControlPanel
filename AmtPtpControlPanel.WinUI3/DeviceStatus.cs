@@ -25,6 +25,9 @@ namespace AmtPtpControlPanel.WinUI3
         /// <summary>True if the Bluetooth driver is there but its control device needs elevation.</summary>
         public bool BluetoothNeedsAdmin { get; init; }
 
+        /// <summary>The USB driver runs, but only lets administrators read the battery.</summary>
+        public bool UsbNeedsAdmin { get; init; }
+
         public DateTime Time { get; init; }
     }
 
@@ -79,6 +82,7 @@ namespace AmtPtpControlPanel.WinUI3
 
             // 2. USB driver, through its named pipe (no elevation needed).
             bool usbDriver = false;
+            bool usbNeedsAdmin = false;
             if (usb && UsbDevice.GetBattery(out uint usbLevel))
             {
                 usbDriver = true;
@@ -87,6 +91,12 @@ namespace AmtPtpControlPanel.WinUI3
                     battery = usbLevel;
                     source = "USB";
                 }
+            }
+            else if (usb && UsbDevice.LastAccessDenied)
+            {
+                // Only the driver creates this pipe, so it is running.
+                usbDriver = true;
+                usbNeedsAdmin = true;
             }
 
             // 3. The level Windows itself keeps for Bluetooth devices (Settings > Bluetooth
@@ -108,6 +118,7 @@ namespace AmtPtpControlPanel.WinUI3
                 Battery = connection == TrackpadConnection.None ? null : battery,
                 BatterySource = connection == TrackpadConnection.None ? null : source,
                 BluetoothNeedsAdmin = btNeedsAdmin && battery == null,
+                UsbNeedsAdmin = usbNeedsAdmin && battery == null,
                 Time = DateTime.Now,
             };
         }

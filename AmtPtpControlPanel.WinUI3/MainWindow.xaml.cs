@@ -787,6 +787,12 @@ namespace AmtPtpControlPanel.WinUI3
                         "The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings > Bluetooth & devices."),
                         tag: "battery");
                 }
+                else if (showAdminHint && status.UsbNeedsAdmin && !Elevation.IsElevated)
+                {
+                    ShowAdminInfo(T("Admin.BatteryUsb",
+                        "The battery level over USB can only be read as administrator, unless 'Driver access without administrator rights' is on (General)."),
+                        tag: "battery");
+                }
             }
             catch
             {

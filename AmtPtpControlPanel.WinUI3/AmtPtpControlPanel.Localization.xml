@@ -50,6 +50,7 @@
     <String id="LiveView.Hovering">hovering</String>
     <String id="Admin.SyncNeeded">After a driver update, the USB and Bluetooth settings differ. Press Apply to use the settings shown here for both.</String>
     <String id="Admin.BatteryBluetooth">The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings &gt; Bluetooth &amp; devices.</String>
+    <String id="Admin.BatteryUsb">The battery level over USB can only be read as administrator, unless 'Driver access without administrator rights' is on (General).</String>
     <String id="Admin.Restart">Restart as administrator</String>
     <String id="ctlStartWithWindows">Start with Windows (hidden in the notification area)</String>
     <String id="Tray.Open">Open</String>
@@ -252,6 +253,7 @@
     <String id="LiveView.Hovering">zwevend</String>
     <String id="Admin.SyncNeeded">Na een driverupdate verschillen de instellingen voor USB en Bluetooth. Klik op Toepassen om de instellingen die hier staan voor allebei te gebruiken.</String>
     <String id="Admin.BatteryBluetooth">Het batterijniveau via Bluetooth kan alleen als beheerder worden uitgelezen. Windows toont het ook onder Instellingen &gt; Bluetooth en apparaten.</String>
+    <String id="Admin.BatteryUsb">Het batterijniveau via USB kan alleen als beheerder worden uitgelezen, tenzij 'Drivertoegang zonder beheerdersrechten' aan staat (Algemeen).</String>
     <String id="Admin.Restart">Opnieuw starten als beheerder</String>
     <String id="ctlStartWithWindows">Starten met Windows (verborgen in het systeemvak)</String>
     <String id="Tray.Open">Openen</String>
