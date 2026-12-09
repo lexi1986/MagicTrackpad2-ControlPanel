@@ -1,0 +1,121 @@
+From 3b4e3b4b64632c753305f9342c18684d67b2000b Mon Sep 17 00:00:00 2001
+From: Lesley <lesley@meos.nl>
+Date: Tue, 8 Dec 2026 20:53:20 +0000
+Subject: [PATCH 2/2] control panel: Target .NET 10, as .NET 8 is out of
+ support
+
+.NET 8 reached end of support on November 10, 2026. Target .NET 10 (LTS,
+supported until November 2028) in the project and all publish profiles, and
+install the .NET 10 SDK in the build workflow instead of relying on the
+runner image.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LrhMsGvRmBWJZQLqpJ7s4v
+---
+ .github/workflows/build.yml                                 | 6 ++++++
+ AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj  | 2 +-
+ .../Properties/PublishProfiles/win-arm64-folder.pubxml      | 2 +-
+ .../Properties/PublishProfiles/win-arm64.pubxml             | 2 +-
+ .../Properties/PublishProfiles/win-x64-folder.pubxml        | 2 +-
+ .../Properties/PublishProfiles/win-x64.pubxml               | 2 +-
+ AmtPtpControlPanel.WinUI3/README.md                         | 2 +-
+ 7 files changed, 12 insertions(+), 6 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 99b192b..c64a10c 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -41,6 +41,12 @@ jobs:
+           name: source-code-${{ steps.create_tarball.outputs.commit_sha }}
+           path: .tarball/source-${{ steps.create_tarball.outputs.commit_sha }}.tar.gz
+ 
++      # The Control Panel targets .NET 10 (LTS); install its SDK rather than rely on the runner image.
++      - name: Setup .NET
++        uses: actions/setup-dotnet@v4
++        with:
++          dotnet-version: '10.0.x'
++
+       - name: Setup MSBuild
+         uses: microsoft/setup-msbuild@v2
+ 
+diff --git a/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj b/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj
+index b84c3e0..e0b7431 100644
+--- a/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj
++++ b/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj
+@@ -2,7 +2,7 @@
+ 
+   <PropertyGroup>
+     <OutputType>WinExe</OutputType>
+-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+     <RootNamespace>AmtPtpControlPanel.WinUI3</RootNamespace>
+     <ApplicationManifest>app.manifest</ApplicationManifest>
+diff --git a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml
+index 2a4a493..a381942 100644
+--- a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml
++++ b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml
+@@ -12,7 +12,7 @@
+     <Platform>ARM64</Platform>
+     <PublishDir>bin\publish\win-arm64-folder\</PublishDir>
+     <PublishProtocol>FileSystem</PublishProtocol>
+-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+     <RuntimeIdentifier>win-arm64</RuntimeIdentifier>
+     <SelfContained>true</SelfContained>
+     <PublishSingleFile>false</PublishSingleFile>
+diff --git a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64.pubxml b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64.pubxml
+index 0fc111c..e3d7757 100644
+--- a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64.pubxml
++++ b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64.pubxml
+@@ -10,7 +10,7 @@
+     <Platform>ARM64</Platform>
+     <PublishDir>bin\publish\win-arm64\</PublishDir>
+     <PublishProtocol>FileSystem</PublishProtocol>
+-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+     <RuntimeIdentifier>win-arm64</RuntimeIdentifier>
+     <SelfContained>true</SelfContained>
+     <PublishSingleFile>true</PublishSingleFile>
+diff --git a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml
+index 7e4d39b..8cf33a2 100644
+--- a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml
++++ b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml
+@@ -12,7 +12,7 @@
+     <Platform>x64</Platform>
+     <PublishDir>bin\publish\win-x64-folder\</PublishDir>
+     <PublishProtocol>FileSystem</PublishProtocol>
+-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+     <SelfContained>true</SelfContained>
+     <PublishSingleFile>false</PublishSingleFile>
+diff --git a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64.pubxml b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64.pubxml
+index 0faf022..49b5d82 100644
+--- a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64.pubxml
++++ b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64.pubxml
+@@ -10,7 +10,7 @@
+     <Platform>x64</Platform>
+     <PublishDir>bin\publish\win-x64\</PublishDir>
+     <PublishProtocol>FileSystem</PublishProtocol>
+-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+     <SelfContained>true</SelfContained>
+     <PublishSingleFile>true</PublishSingleFile>
+diff --git a/AmtPtpControlPanel.WinUI3/README.md b/AmtPtpControlPanel.WinUI3/README.md
+index 7210c13..6d56200 100644
+--- a/AmtPtpControlPanel.WinUI3/README.md
++++ b/AmtPtpControlPanel.WinUI3/README.md
+@@ -11,7 +11,7 @@ controls).
+ - Visual Studio 2022 with the **.NET desktop development** workload
+ - **Windows App SDK** (the project uses the `Microsoft.WindowsAppSDK`
+   NuGet package, so it is restored automatically)
+-- .NET 8 SDK
++- .NET 10 SDK (.NET 8 is out of support since November 10, 2026)
+ 
+ ## Build & run
+ 
+-- 
+2.43.0
+

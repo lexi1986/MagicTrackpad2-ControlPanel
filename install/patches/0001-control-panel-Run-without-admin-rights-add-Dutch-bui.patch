@@ -1,0 +1,810 @@
+From 1764f45475521ff268de5b7b2e8fd5b39591a363 Mon Sep 17 00:00:00 2001
+From: Lesley <lesley@meos.nl>
+Date: Tue, 8 Dec 2026 19:29:00 +0000
+Subject: [PATCH] control panel: Run without admin rights, add Dutch, build on
+ every push
+
+- The WinUI 3 Control Panel now runs as the user (asInvoker). Reading the
+  settings, the live view and the USB battery level need no elevation. Apply
+  starts the same exe elevated with --apply-settings, which writes the
+  settings to HKLM, reloads both drivers and exits without a window. A
+  shield on Apply shows that Windows will ask for permission.
+- Without elevation, a USB/Bluetooth settings mismatch after a driver update
+  is reported in an InfoBar (press Apply) instead of being fixed silently,
+  and the admin-only Bluetooth battery level points to Windows Settings or
+  offers a restart as administrator.
+- Add a Dutch translation and the new strings in English.
+- Build on every push to master and on pull requests, with read-only
+  permissions and cancellation of superseded runs.
+- Add portable folder publish profiles, which start faster than the
+  single exe, and zip them in the build workflow.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LrhMsGvRmBWJZQLqpJ7s4v
+---
+ .github/workflows/build.yml                   |  25 ++-
+ .../AmtPtpControlPanel.Localization.xml       |  58 +++++++
+ AmtPtpControlPanel.WinUI3/App.xaml.cs         |   3 +
+ AmtPtpControlPanel.WinUI3/DeviceInterop.cs    |  13 ++
+ AmtPtpControlPanel.WinUI3/Elevation.cs        | 159 ++++++++++++++++++
+ AmtPtpControlPanel.WinUI3/MainWindow.xaml     |  24 ++-
+ AmtPtpControlPanel.WinUI3/MainWindow.xaml.cs  |  77 ++++++++-
+ .../PublishProfiles/win-arm64-folder.pubxml   |  22 +++
+ .../PublishProfiles/win-x64-folder.pubxml     |  22 +++
+ AmtPtpControlPanel.WinUI3/README.md           |  25 ++-
+ AmtPtpControlPanel.WinUI3/SettingsService.cs  | 100 ++++++++---
+ AmtPtpControlPanel.WinUI3/app.manifest        |   3 +-
+ 12 files changed, 494 insertions(+), 37 deletions(-)
+ create mode 100644 AmtPtpControlPanel.WinUI3/Elevation.cs
+ create mode 100644 AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml
+ create mode 100644 AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 95c053b..99b192b 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -1,10 +1,22 @@
+-on: workflow_dispatch
++# Builds on every push and pull request, so build breaks show up right away, and
++# on demand. Every run uploads the same artifacts; nothing is published or signed.
++on:
++  workflow_dispatch:
++  push:
++    branches: [ master ]
++  pull_request:
++
++# A newer push to the same branch or pull request cancels the older, unfinished build.
++concurrency:
++  group: build-${{ github.ref }}
++  cancel-in-progress: true
+ 
+ jobs:
+   build:
+     name: Build Driver Package and Control Panel
++    # Uploading artifacts needs no write access to the repository.
+     permissions:
+-      contents: write
++      contents: read
+     runs-on: windows-2022
+     steps:
+ 
+@@ -48,6 +60,8 @@ jobs:
+           msbuild.exe ./AmtPtpHidFilter/AmtPtpHidFilter.vcxproj -p:Configuration=Release -p:Platform=ARM64
+           dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-x64
+           dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-arm64
++          dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-x64-folder
++          dotnet publish ./AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.WinUI3.csproj -c Release -p:PublishProfile=win-arm64-folder
+           echo -e '.OPTION EXPLICIT\n.Set CabinetFileCountThreshold=0\n.Set FolderFileCountThreshold=0\n.Set FolderSizeThreshold=0\n.Set MaxCabinetSize=0\n.Set MaxDiskFileCount=0\n.Set MaxDiskSize=0\n.Set CompressionType=MSZIP\n.Set Cabinet=on\n.Set Compress=on\n.Set CabinetNameTemplate=drivers_x64.cab\n.Set DestinationDir=AMD64\nbuild\\AmtPtpDevice_AMD64.inf\tAmtPtpDevice.inf\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\x64\\Release\\AmtPtpDeviceUsbUm.dll\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\x64\\Release\\AmtPtpHidFilter.sys\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\x64\\Release\\AmtPtpDeviceUsbUm.pdb\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\x64\\Release\\AmtPtpHidFilter.pdb\n' > x64.ddf
+           echo -e '.OPTION EXPLICIT\n.Set CabinetFileCountThreshold=0\n.Set FolderFileCountThreshold=0\n.Set FolderSizeThreshold=0\n.Set MaxCabinetSize=0\n.Set MaxDiskFileCount=0\n.Set MaxDiskSize=0\n.Set CompressionType=MSZIP\n.Set Cabinet=on\n.Set Compress=on\n.Set CabinetNameTemplate=drivers_arm64.cab\n.Set DestinationDir=ARM64\nbuild\\AmtPtpDevice_ARM64.inf\tAmtPtpDevice.inf\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\ARM64\\Release\\AmtPtpDeviceUsbUm.dll\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\ARM64\\Release\\AmtPtpHidFilter.sys\nAmtPtpDeviceUsbUm\\build\\AmtPtpDeviceUsbUm\\ARM64\\Release\\AmtPtpDeviceUsbUm.pdb\nAmtPtpHidFilter\\build\\AmtPtpHidFilter\\ARM64\\Release\\AmtPtpHidFilter.pdb\n' > arm64.ddf
+           makecab -f x64.ddf && makecab -f arm64.ddf
+@@ -56,6 +70,13 @@ jobs:
+           cp AmtPtpControlPanel.WinUI3/bin/publish/win-arm64/AmtPtpControlPanel.WinUI3.exe result/AmtPtpControlPanel.WinUI3-arm64.exe
+           mv disk1/*.cab result/
+ 
++      - name: Zip Portable Control Panel
++        shell: pwsh
++        run: |
++          # Folder builds start faster than the single exe, which unpacks itself on every launch.
++          Compress-Archive -Path AmtPtpControlPanel.WinUI3/bin/publish/win-x64-folder/* -DestinationPath result/AmtPtpControlPanel.WinUI3-amd64-portable.zip
++          Compress-Archive -Path AmtPtpControlPanel.WinUI3/bin/publish/win-arm64-folder/* -DestinationPath result/AmtPtpControlPanel.WinUI3-arm64-portable.zip
++
+       - name: Upload Build Artifacts
+         uses: actions/upload-artifact@v4
+         with:
+diff --git a/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.Localization.xml b/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.Localization.xml
+index a7a8a3f..7d33b72 100644
+--- a/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.Localization.xml
++++ b/AmtPtpControlPanel.WinUI3/AmtPtpControlPanel.Localization.xml
+@@ -49,6 +49,10 @@
+     <String id="LiveView.Palm">Palm</String>
+     <String id="LiveView.Pressure">pressure</String>
+     <String id="LiveView.Hovering">hovering</String>
++    <String id="Admin.SyncNeeded">After a driver update, the USB and Bluetooth settings differ. Press Apply to use the settings shown here for both.</String>
++    <String id="Admin.BatteryBluetooth">The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings &gt; Bluetooth &amp; devices.</String>
++    <String id="Admin.Restart">Restart as administrator</String>
++    <String id="Message.ElevatedApplyFailed">The settings could not be saved.</String>
+   </Language>
+ 
+   <Language id="it">
+@@ -509,4 +513,58 @@
+     <String id="LiveView.Pressure">압력</String>
+     <String id="LiveView.Hovering">떠 있음</String>
+   </Language>
++  <Language id="nl">
++    <String id="Main">Magic Trackpad 2-configuratiescherm</String>
++    <String id="Section.ClickFeedbackMacOS">Klikopties van macOS</String>
++    <String id="ctlMacOSClickOptions">Klikopties van macOS gebruiken:</String>
++    <String id="ctlSilentClicking">Stil klikken</String>
++    <String id="Section.ClickStrength">Klikkracht</String>
++    <String id="ctlLightLabel">Licht</String>
++    <String id="ctlMediumLabel">Gemiddeld</String>
++    <String id="ctlFirmLabel">Stevig</String>
++    <String id="Section.ClickFeedbackOther">Klikopties die macOS niet heeft</String>
++    <String id="ctlDisableFeedback">Haptische feedback en de Force Touch-knop volledig uitschakelen</String>
++    <String id="ctlMaximumFeedback">Maximale haptische feedback (erg klikkerig en luid!)</String>
++    <String id="groupBox3">Als je je vinger van de trackpad haalt</String>
++    <String id="ctlStopDoNothing">Niets doen</String>
++    <String id="ctlStopPressure">De aanwijzer stoppen als de druk kleiner is dan of gelijk is aan</String>
++    <String id="ctlStopPressureLabel">eenheden. (0 betekent geen druk; 0 is een goede waarde)</String>
++    <String id="ctlStopSize">De aanwijzer stoppen als het aanraakoppervlak kleiner is dan of gelijk is aan</String>
++    <String id="ctlStopSizeLabel">eenheden. (7 is een goede waarde)</String>
++    <String id="groupBox4">Overige opties</String>
++    <String id="ctlIgnoreNearFingers">Invoer negeren van vingers die het oppervlak van de trackpad niet raken</String>
++    <String id="ctlIgnoreButtonFinger">Invoer negeren van de vinger waarmee je op de Force Touch-knop klikt (handig bij slepen, bijvoorbeeld als je met je duim klikt en met je wijsvinger de aanwijzer beweegt)</String>
++    <String id="ctlPalmRejection">Handpalmherkenning</String>
++    <String id="ctlInvertMovement">Omhoog/omlaag en links/rechts omkeren (voor ondersteboven gebruik)</String>
++    <String id="ctlAllowNonAdminAccess">GEAVANCEERD: apps zonder beheerdersrechten met de drivers laten communiceren</String>
++    <String id="Section.Battery">Batterij</String>
++    <String id="ctlBatteryUpdate">Batterij bijwerken</String>
++    <String id="ctlTouchpadSettings">Touchpad-instellingen van Windows</String>
++    <String id="ctlApply">Toepassen</String>
++    <String id="ctlLanguage">Taal van de interface</String>
++    <String id="Link.GitHub">Project op GitHub</String>
++    <String id="Message.Error">Fout</String>
++    <String id="Message.NoDevice">Geen Magic Trackpad 2 gevonden die via USB of Bluetooth is verbonden.</String>
++    <String id="Message.PressureInvalid">De druk moet groter dan of gelijk aan 0 zijn.</String>
++    <String id="Message.SizeInvalid">De grootte moet groter dan of gelijk aan 0 zijn.</String>
++    <String id="Message.RegistryWriteError">Fout bij het schrijven naar het register: {0}</String>
++    <String id="Message.ElevatedApplyFailed">De instellingen konden niet worden opgeslagen.</String>
++    <String id="Battery.LastUpdated">Batterij ({0}) --- LAATST BIJGEWERKT: {1}</String>
++    <String id="Section.LiveView">Live weergave</String>
++    <String id="LiveView.Hint">Raak de trackpad aan</String>
++    <String id="LiveView.Error">De trackpad kon niet worden uitgelezen.</String>
++    <String id="LiveView.PadColor">Kleur van de trackpad</String>
++    <String id="LiveView.PadWhite">Wit</String>
++    <String id="LiveView.PadBlack">Zwart</String>
++    <String id="LiveView.ShowHover">Vingers tonen die boven het oppervlak zweven</String>
++    <String id="LiveView.ShowDetails">Details van aanrakingen tonen</String>
++    <String id="LiveView.StopWarning">Vingers kunnen bij het optillen even blijven hangen, omdat "{0}" niet op "{1}" staat.</String>
++    <String id="LiveView.Finger">Vinger</String>
++    <String id="LiveView.Palm">Handpalm</String>
++    <String id="LiveView.Pressure">druk</String>
++    <String id="LiveView.Hovering">zwevend</String>
++    <String id="Admin.SyncNeeded">Na een driverupdate verschillen de instellingen voor USB en Bluetooth. Klik op Toepassen om de instellingen die hier staan voor allebei te gebruiken.</String>
++    <String id="Admin.BatteryBluetooth">Het batterijniveau via Bluetooth kan alleen als beheerder worden uitgelezen. Windows toont het ook onder Instellingen &gt; Bluetooth en apparaten.</String>
++    <String id="Admin.Restart">Opnieuw starten als beheerder</String>
++  </Language>
+ </Localization>
+diff --git a/AmtPtpControlPanel.WinUI3/App.xaml.cs b/AmtPtpControlPanel.WinUI3/App.xaml.cs
+index 075afc5..3519571 100644
+--- a/AmtPtpControlPanel.WinUI3/App.xaml.cs
++++ b/AmtPtpControlPanel.WinUI3/App.xaml.cs
+@@ -8,6 +8,9 @@ namespace AmtPtpControlPanel.WinUI3
+ 
+         public App()
+         {
++            // When started as the elevated helper, apply the settings and exit before any UI.
++            Elevation.RunHelperIfRequested();
++
+             InitializeComponent();
+             LocalizationManager.Initialize();
+         }
+diff --git a/AmtPtpControlPanel.WinUI3/DeviceInterop.cs b/AmtPtpControlPanel.WinUI3/DeviceInterop.cs
+index 6ad9897..0d3b79e 100644
+--- a/AmtPtpControlPanel.WinUI3/DeviceInterop.cs
++++ b/AmtPtpControlPanel.WinUI3/DeviceInterop.cs
+@@ -135,6 +135,14 @@ namespace AmtPtpControlPanel.WinUI3
+             out uint lpBytesReturned,
+             IntPtr lpOverlapped);
+ 
++        /// <summary>
++        /// Win32 error of the last failed attempt to open the control device, or 0.
++        /// ERROR_ACCESS_DENIED (5) means the driver is there but the process is not elevated.
++        /// </summary>
++        public static int LastOpenError { get; private set; }
++
++        public const int ERROR_ACCESS_DENIED = 5;
++
+         public static bool SendIoctl(uint code)
+         {
+             return ExecuteIoctl(code, out _, false);
+@@ -163,7 +171,12 @@ namespace AmtPtpControlPanel.WinUI3
+                     IntPtr.Zero);
+ 
+                 if (hDevice.IsInvalid)
++                {
++                    LastOpenError = Marshal.GetLastWin32Error();
+                     return false;
++                }
++
++                LastOpenError = 0;
+ 
+                 uint outBufferSize = 0;
+                 if (expectData)
+diff --git a/AmtPtpControlPanel.WinUI3/Elevation.cs b/AmtPtpControlPanel.WinUI3/Elevation.cs
+new file mode 100644
+index 0000000..21eea52
+--- /dev/null
++++ b/AmtPtpControlPanel.WinUI3/Elevation.cs
+@@ -0,0 +1,159 @@
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Globalization;
++using System.Security.Principal;
++
++namespace AmtPtpControlPanel.WinUI3
++{
++    public enum ElevatedApplyResult
++    {
++        Ok,
++        Cancelled,
++        Failed,
++    }
++
++    /// <summary>
++    /// The Control Panel runs without administrator rights (asInvoker). Reading the
++    /// settings, the live view and the USB battery level work as a normal user; only
++    /// writing the drivers' Parameters keys in HKLM and reloading the Bluetooth driver
++    /// need elevation. For those, the same exe is started elevated with
++    /// <see cref="ApplyArgument"/>: it writes the settings, asks both drivers to reload
++    /// them and exits without showing a window.
++    /// </summary>
++    public static class Elevation
++    {
++        public const string ApplyArgument = "--apply-settings";
++
++        private const int ExitOk = 0;
++        private const int ExitSaveFailed = 1;
++        private const int ExitBadArguments = 2;
++
++        private const int ERROR_CANCELLED = 1223;
++
++        private static readonly Lazy<bool> _isElevated = new Lazy<bool>(() =>
++        {
++            try
++            {
++                using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
++                    return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
++            }
++            catch
++            {
++                return false;
++            }
++        });
++
++        public static bool IsElevated => _isElevated.Value;
++
++        /// <summary>
++        /// Called at startup. If the process was started as the elevated helper, applies
++        /// the settings from the command line, then exits the process with an exit code
++        /// for the caller. Otherwise returns and the normal UI starts.
++        /// </summary>
++        public static void RunHelperIfRequested()
++        {
++            string[] args = Environment.GetCommandLineArgs();
++            if (args.Length < 2 || args[1] != ApplyArgument)
++                return;
++
++            Environment.Exit(RunHelper(args.Skip(2)));
++        }
++
++        private static int RunHelper(IEnumerable<string> args)
++        {
++            TrackpadSettings settings = new TrackpadSettings();
++
++            foreach (string arg in args)
++            {
++                int separator = arg.IndexOf('=');
++                if (separator <= 0)
++                    return ExitBadArguments;
++
++                string name = arg.Substring(0, separator);
++                if (!int.TryParse(arg.Substring(separator + 1), NumberStyles.AllowLeadingSign,
++                        CultureInfo.InvariantCulture, out int value))
++                    return ExitBadArguments;
++
++                if (!settings.TrySetValue(name, value))
++                    return ExitBadArguments;
++            }
++
++            try
++            {
++                SettingsService.Save(settings);
++            }
++            catch
++            {
++                return ExitSaveFailed;
++            }
++
++            UsbDevice.ReloadSettings();
++            BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
++            return ExitOk;
++        }
++
++        /// <summary>
++        /// Starts this exe elevated as the helper and waits for it. Windows shows the UAC
++        /// prompt; if the user declines, returns <see cref="ElevatedApplyResult.Cancelled"/>.
++        /// </summary>
++        public static Task<ElevatedApplyResult> ApplySettingsElevatedAsync(TrackpadSettings settings)
++        {
++            return Task.Run(() =>
++            {
++                string? exe = Environment.ProcessPath;
++                if (exe == null)
++                    return ElevatedApplyResult.Failed;
++
++                ProcessStartInfo info = new ProcessStartInfo(exe)
++                {
++                    UseShellExecute = true,
++                    Verb = "runas",
++                };
++                info.ArgumentList.Add(ApplyArgument);
++                foreach (KeyValuePair<string, int> value in settings.GetValues())
++                    info.ArgumentList.Add(string.Create(CultureInfo.InvariantCulture, $"{value.Key}={value.Value}"));
++
++                try
++                {
++                    using (Process? process = Process.Start(info))
++                    {
++                        if (process == null)
++                            return ElevatedApplyResult.Failed;
++
++                        process.WaitForExit();
++                        return process.ExitCode == ExitOk ? ElevatedApplyResult.Ok : ElevatedApplyResult.Failed;
++                    }
++                }
++                catch (Win32Exception ex) when (ex.NativeErrorCode == ERROR_CANCELLED)
++                {
++                    return ElevatedApplyResult.Cancelled;
++                }
++                catch
++                {
++                    return ElevatedApplyResult.Failed;
++                }
++            });
++        }
++
++        /// <summary>
++        /// Starts a new elevated instance of the Control Panel and returns true if it
++        /// started, so the caller can close this one.
++        /// </summary>
++        public static bool RestartElevated()
++        {
++            string? exe = Environment.ProcessPath;
++            if (exe == null)
++                return false;
++
++            try
++            {
++                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" })?.Dispose();
++                return true;
++            }
++            catch
++            {
++                return false;
++            }
++        }
++    }
++}
+diff --git a/AmtPtpControlPanel.WinUI3/MainWindow.xaml b/AmtPtpControlPanel.WinUI3/MainWindow.xaml
+index 9bc9016..881ebb5 100644
+--- a/AmtPtpControlPanel.WinUI3/MainWindow.xaml
++++ b/AmtPtpControlPanel.WinUI3/MainWindow.xaml
+@@ -50,6 +50,17 @@
+         <ScrollViewer Grid.Row="1" Padding="32,8,32,16">
+             <StackPanel Spacing="8">
+ 
++                <!-- Shown when running without administrator rights and something needs them -->
++                <InfoBar
++                    x:Name="AdminInfoBar"
++                    IsClosable="True"
++                    IsOpen="False"
++                    Severity="Informational">
++                    <InfoBar.ActionButton>
++                        <Button x:Name="RestartElevatedButton" Click="RestartElevatedButton_Click" Content="Restart as administrator" />
++                    </InfoBar.ActionButton>
++                </InfoBar>
++
+                 <!-- Battery -->
+                 <Border Style="{StaticResource CardStyle}">
+                     <StackPanel Spacing="12">
+@@ -493,8 +504,17 @@
+                 x:Name="ApplyButton"
+                 Grid.Column="2"
+                 Click="ApplyButton_Click"
+-                Content="Apply"
+-                Style="{StaticResource AccentButtonStyle}" />
++                Style="{StaticResource AccentButtonStyle}">
++                <StackPanel Orientation="Horizontal" Spacing="8">
++                    <!-- Shield: Windows will ask for permission (hidden when already elevated) -->
++                    <FontIcon
++                        x:Name="ApplyShieldIcon"
++                        FontFamily="Segoe MDL2 Assets"
++                        FontSize="14"
++                        Glyph="&#xEA18;" />
++                    <TextBlock x:Name="ApplyButtonText" Text="Apply" />
++                </StackPanel>
++            </Button>
+         </Grid>
+ 
+     </Grid>
+diff --git a/AmtPtpControlPanel.WinUI3/MainWindow.xaml.cs b/AmtPtpControlPanel.WinUI3/MainWindow.xaml.cs
+index fa93977..4c9e766 100644
+--- a/AmtPtpControlPanel.WinUI3/MainWindow.xaml.cs
++++ b/AmtPtpControlPanel.WinUI3/MainWindow.xaml.cs
+@@ -71,13 +71,25 @@ namespace AmtPtpControlPanel.WinUI3
+             PopulateLanguageCombo();
+             LoadLiveViewOptions();
+ 
++            ApplyShieldIcon.Visibility = Elevation.IsElevated ? Visibility.Collapsed : Visibility.Visible;
++
+             // Installing or updating the driver empties the USB driver's settings, so it
+             // falls back to its defaults while Bluetooth keeps the user's settings. Copy
+-            // anything missing across and let the drivers pick it up.
+-            if (SettingsService.SyncMissingValues())
++            // anything missing across and let the drivers pick it up. Without elevation the
++            // keys cannot be written here: the UI already shows the merged values, and
++            // pressing Apply writes them to both drivers.
++            if (Elevation.IsElevated)
++            {
++                if (SettingsService.SyncMissingValues())
++                {
++                    UsbDevice.ReloadSettings();
++                    BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
++                }
++            }
++            else if (SettingsService.NeedsSync())
+             {
+-                UsbDevice.ReloadSettings();
+-                BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
++                ShowAdminInfo(T("Admin.SyncNeeded",
++                    "After a driver update, the USB and Bluetooth settings differ. Press Apply to use the settings shown here for both."));
+             }
+ 
+             LoadSettings();
+@@ -136,6 +148,7 @@ namespace AmtPtpControlPanel.WinUI3
+                 "zh" => "中文",
+                 "ja" => "日本語",
+                 "ko" => "한국어",
++                "nl" => "Nederlands",
+                 _ => "English"
+             };
+         }
+@@ -206,7 +219,8 @@ namespace AmtPtpControlPanel.WinUI3
+             LiveView.ApplyLocalization();
+ 
+             TouchpadSettingsButton.Content = T("ctlTouchpadSettings", "Windows Touchpad Settings");
+-            ApplyButton.Content = T("ctlApply", "Apply");
++            ApplyButtonText.Text = T("ctlApply", "Apply");
++            RestartElevatedButton.Content = T("Admin.Restart", "Restart as administrator");
+             GitHubLink.Content = T("Link.GitHub", "Project on GitHub");
+         }
+ 
+@@ -372,9 +386,17 @@ namespace AmtPtpControlPanel.WinUI3
+             {
+                 if (await SaveSettingsAsync())
+                 {
+-                    UsbDevice.ReloadSettings();
+-                    BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
++                    // The elevated helper already asked both drivers to reload.
++                    if (Elevation.IsElevated)
++                    {
++                        UsbDevice.ReloadSettings();
++                        BtDevice.SendIoctl(BtDevice.IOCTL_RELOAD_SETTINGS);
++                    }
++
+                     UpdateLiveViewStopWarning(StopDoNothing.IsChecked != true);
++
++                    if (AdminInfoBar.IsOpen && AdminInfoBar.Tag as string == "sync")
++                        AdminInfoBar.IsOpen = false;
+                 }
+             }
+             finally
+@@ -410,6 +432,11 @@ namespace AmtPtpControlPanel.WinUI3
+                 ShowBattery("Bluetooth", level);
+             else if (UsbDevice.GetBattery(out level))
+                 ShowBattery("USB", level);
++            else if (!Elevation.IsElevated && BtDevice.LastOpenError == BtDevice.ERROR_ACCESS_DENIED)
++                // The Bluetooth driver is installed, but its control device is admin-only.
++                ShowAdminInfo(T("Admin.BatteryBluetooth",
++                    "The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings > Bluetooth & devices."),
++                    tag: "battery");
+             else if (showErrorOnFailure)
+                 await ShowErrorAsync(
+                     T("Message.Error", "Error"),
+@@ -501,6 +528,23 @@ namespace AmtPtpControlPanel.WinUI3
+             s.InvertMovement = InvertMovement.IsChecked == true ? 1 : 0;
+             s.AllowNonAdminAccess = AllowNonAdminAccess.IsChecked == true ? 1 : 0;
+ 
++            if (!Elevation.IsElevated)
++            {
++                switch (await Elevation.ApplySettingsElevatedAsync(s))
++                {
++                    case ElevatedApplyResult.Ok:
++                        return true;
++                    case ElevatedApplyResult.Cancelled:
++                        // The user declined the UAC prompt: nothing was written, nothing to report.
++                        return false;
++                    default:
++                        await ShowErrorAsync(
++                            T("Message.Error", "Error"),
++                            T("Message.ElevatedApplyFailed", "The settings could not be saved."));
++                        return false;
++                }
++            }
++
+             try
+             {
+                 SettingsService.Save(s);
+@@ -515,6 +559,25 @@ namespace AmtPtpControlPanel.WinUI3
+             }
+         }
+ 
++        private void ShowAdminInfo(string message, string tag = "sync")
++        {
++            // The sync message asks for an action, so a battery hint must not replace it.
++            if (tag != "sync" && AdminInfoBar.IsOpen && AdminInfoBar.Tag as string == "sync")
++                return;
++
++            AdminInfoBar.Message = message;
++            AdminInfoBar.Tag = tag;
++            // Restarting elevated only helps with things the helper cannot do (the battery).
++            RestartElevatedButton.Visibility = tag == "battery" ? Visibility.Visible : Visibility.Collapsed;
++            AdminInfoBar.IsOpen = true;
++        }
++
++        private void RestartElevatedButton_Click(object sender, RoutedEventArgs e)
++        {
++            if (Elevation.RestartElevated())
++                Close();
++        }
++
+         private static bool TryReadInt(NumberBox box, out int value)
+         {
+             value = 0;
+diff --git a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml
+new file mode 100644
+index 0000000..2a4a493
+--- /dev/null
++++ b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-arm64-folder.pubxml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++  Self-contained portable folder publish for ARM64.
++  Same as win-arm64.pubxml, but leaves the files next to the exe instead of packing
++  them into it. The single exe unpacks the WinUI/native libraries to a temp folder
++  on every launch; this folder build starts without that step.
++  Output: bin\publish\win-arm64-folder\ (run AmtPtpControlPanel.WinUI3.exe in it).
++-->
++<Project>
++  <PropertyGroup>
++    <Configuration>Release</Configuration>
++    <Platform>ARM64</Platform>
++    <PublishDir>bin\publish\win-arm64-folder\</PublishDir>
++    <PublishProtocol>FileSystem</PublishProtocol>
++    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <RuntimeIdentifier>win-arm64</RuntimeIdentifier>
++    <SelfContained>true</SelfContained>
++    <PublishSingleFile>false</PublishSingleFile>
++    <PublishReadyToRun>false</PublishReadyToRun>
++    <PublishTrimmed>false</PublishTrimmed>
++  </PropertyGroup>
++</Project>
+diff --git a/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml
+new file mode 100644
+index 0000000..7e4d39b
+--- /dev/null
++++ b/AmtPtpControlPanel.WinUI3/Properties/PublishProfiles/win-x64-folder.pubxml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++  Self-contained portable folder publish for x64.
++  Same as win-x64.pubxml, but leaves the files next to the exe instead of packing
++  them into it. The single exe unpacks the WinUI/native libraries to a temp folder
++  on every launch; this folder build starts without that step.
++  Output: bin\publish\win-x64-folder\ (run AmtPtpControlPanel.WinUI3.exe in it).
++-->
++<Project>
++  <PropertyGroup>
++    <Configuration>Release</Configuration>
++    <Platform>x64</Platform>
++    <PublishDir>bin\publish\win-x64-folder\</PublishDir>
++    <PublishProtocol>FileSystem</PublishProtocol>
++    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
++    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
++    <SelfContained>true</SelfContained>
++    <PublishSingleFile>false</PublishSingleFile>
++    <PublishReadyToRun>false</PublishReadyToRun>
++    <PublishTrimmed>false</PublishTrimmed>
++  </PropertyGroup>
++</Project>
+diff --git a/AmtPtpControlPanel.WinUI3/README.md b/AmtPtpControlPanel.WinUI3/README.md
+index 2f9ba55..7210c13 100644
+--- a/AmtPtpControlPanel.WinUI3/README.md
++++ b/AmtPtpControlPanel.WinUI3/README.md
+@@ -20,8 +20,14 @@ controls).
+ 3. Build and run.
+ 
+ The app is configured as an **unpackaged, self-contained Windows App SDK**
+-application and keeps the `requireAdministrator` manifest, because it writes to
+-`HKLM` and talks to the trackpad driver control devices.
++application. It runs **without administrator rights** (`asInvoker`): reading the
++settings, the live view and the USB battery level work as a normal user. When you
++press **Apply**, the app starts itself elevated with `--apply-settings Name=Value ...`;
++Windows shows the UAC prompt, and that short-lived helper writes the settings to
++`HKLM`, asks both drivers to reload them and exits without showing a window
++(see `Elevation.cs`). The Bluetooth battery level in the app needs administrator
++rights, because the Bluetooth driver's control device is admin-only; Windows
++Settings shows it either way.
+ 
+ > If your machine already has the matching Windows App SDK runtime installed and
+ > you prefer framework-dependent deployment, set
+@@ -61,6 +67,18 @@ dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-x64
+ dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-arm64
+ ```
+ 
++### Portable folder (faster startup)
++
++The `win-x64-folder` and `win-arm64-folder` profiles publish the same
++self-contained app as a folder instead of a single exe, so nothing has to be
++unpacked at launch:
++
++```powershell
++dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-x64-folder
++```
++
++The build workflow zips these as `AmtPtpControlPanel.WinUI3-<arch>-portable.zip`.
++
+ ## Project layout
+ 
+ | File | Purpose |
+@@ -70,7 +88,8 @@ dotnet publish AmtPtpControlPanel.WinUI3.csproj -p:PublishProfile=win-arm64
+ | `SettingsService.cs` | Reads/writes the UMDF + HID filter registry parameters |
+ | `DeviceInterop.cs` | Named-pipe (USB) and `DeviceIoControl` (Bluetooth) calls |
+ | `LocalizationManager.cs` | Loads embedded translations and persists the UI language in the registry |
+-| `app.manifest` | Admin elevation and DPI settings |
++| `Elevation.cs` | Elevation check and the elevated `--apply-settings` helper |
++| `app.manifest` | Execution level (`asInvoker`) and DPI settings |
+ 
+ ## Notes
+ 
+diff --git a/AmtPtpControlPanel.WinUI3/SettingsService.cs b/AmtPtpControlPanel.WinUI3/SettingsService.cs
+index 547c5b5..0821971 100644
+--- a/AmtPtpControlPanel.WinUI3/SettingsService.cs
++++ b/AmtPtpControlPanel.WinUI3/SettingsService.cs
+@@ -19,6 +19,46 @@ namespace AmtPtpControlPanel.WinUI3
+         public int PalmRejection = 0;
+         public int InvertMovement = 0;
+         public int AllowNonAdminAccess = 0;
++
++        /// <summary>
++        /// Returns every setting as name/value pairs, in the order the drivers know them.
++        /// Used to hand the settings to the elevated helper process on its command line.
++        /// </summary>
++        public IEnumerable<KeyValuePair<string, int>> GetValues()
++        {
++            yield return new("ButtonDisabled", ButtonDisabled);
++            yield return new("FeedbackClick", FeedbackClick);
++            yield return new("FeedbackRelease", FeedbackRelease);
++            yield return new("StopPressure", StopPressure);
++            yield return new("StopSize", StopSize);
++            yield return new("IgnoreButtonFinger", IgnoreButtonFinger);
++            yield return new("IgnoreNearFingers", IgnoreNearFingers);
++            yield return new("PalmRejection", PalmRejection);
++            yield return new("InvertMovement", InvertMovement);
++            yield return new("AllowNonAdminAccess", AllowNonAdminAccess);
++        }
++
++        /// <summary>
++        /// Sets one setting by name. Returns false for a name the drivers do not know, so
++        /// the elevated helper never writes anything but the known values.
++        /// </summary>
++        public bool TrySetValue(string name, int value)
++        {
++            switch (name)
++            {
++                case "ButtonDisabled": ButtonDisabled = value; return true;
++                case "FeedbackClick": FeedbackClick = value; return true;
++                case "FeedbackRelease": FeedbackRelease = value; return true;
++                case "StopPressure": StopPressure = value; return true;
++                case "StopSize": StopSize = value; return true;
++                case "IgnoreButtonFinger": IgnoreButtonFinger = value; return true;
++                case "IgnoreNearFingers": IgnoreNearFingers = value; return true;
++                case "PalmRejection": PalmRejection = value; return true;
++                case "InvertMovement": InvertMovement = value; return true;
++                case "AllowNonAdminAccess": AllowNonAdminAccess = value; return true;
++                default: return false;
++            }
++        }
+     }
+ 
+     public static class SettingsService
+@@ -35,19 +75,9 @@ namespace AmtPtpControlPanel.WinUI3
+         private const string SystemServicesBase =
+             @"SYSTEM\CurrentControlSet\Services";
+ 
++        // Derived from TrackpadSettings.GetValues so the list cannot drift from it.
+         private static readonly string[] ValueNames =
+-        {
+-            "ButtonDisabled",
+-            "FeedbackClick",
+-            "FeedbackRelease",
+-            "StopPressure",
+-            "StopSize",
+-            "IgnoreButtonFinger",
+-            "IgnoreNearFingers",
+-            "PalmRejection",
+-            "InvertMovement",
+-            "AllowNonAdminAccess",
+-        };
++            new TrackpadSettings().GetValues().Select(v => v.Key).ToArray();
+ 
+         public static TrackpadSettings Load()
+         {
+@@ -135,6 +165,40 @@ namespace AmtPtpControlPanel.WinUI3
+             return changed;
+         }
+ 
++        /// <summary>
++        /// Read-only check for what <see cref="SyncMissingValues"/> would fix: true if both
++        /// drivers are installed and a value exists in only one of their Parameters keys.
++        /// Lets the Control Panel tell a non-elevated user to press Apply instead of
++        /// asking for elevation at startup.
++        /// </summary>
++        public static bool NeedsSync()
++        {
++            try
++            {
++                using (RegistryKey? usbService = Registry.LocalMachine.OpenSubKey(WudfServicesBase + @"\AmtPtpDeviceUsbUm"))
++                using (RegistryKey? btService = Registry.LocalMachine.OpenSubKey(SystemServicesBase + @"\AmtPtpHidFilter"))
++                {
++                    if (usbService == null || btService == null)
++                        return false;
++
++                    using (RegistryKey? usb = usbService.OpenSubKey("Parameters"))
++                    using (RegistryKey? bt = btService.OpenSubKey("Parameters"))
++                    {
++                        foreach (string name in ValueNames)
++                        {
++                            if ((GetInt32(usb, name) == null) != (GetInt32(bt, name) == null))
++                                return true;
++                        }
++                    }
++                }
++            }
++            catch
++            {
++            }
++
++            return false;
++        }
++
+         private static RegistryKey? OpenParametersForWriting(string serviceKeyPath)
+         {
+             using (RegistryKey? service = Registry.LocalMachine.OpenSubKey(serviceKeyPath, true))
+@@ -167,16 +231,8 @@ namespace AmtPtpControlPanel.WinUI3
+                 using (RegistryKey device = services.CreateSubKey(serviceName, true))
+                 using (RegistryKey parameters = device.CreateSubKey("Parameters", true))
+                 {
+-                    parameters.SetValue("ButtonDisabled", s.ButtonDisabled);
+-                    parameters.SetValue("FeedbackClick", s.FeedbackClick);
+-                    parameters.SetValue("FeedbackRelease", s.FeedbackRelease);
+-                    parameters.SetValue("StopPressure", s.StopPressure);
+-                    parameters.SetValue("StopSize", s.StopSize);
+-                    parameters.SetValue("IgnoreButtonFinger", s.IgnoreButtonFinger);
+-                    parameters.SetValue("IgnoreNearFingers", s.IgnoreNearFingers);
+-                    parameters.SetValue("PalmRejection", s.PalmRejection);
+-                    parameters.SetValue("InvertMovement", s.InvertMovement);
+-                    parameters.SetValue("AllowNonAdminAccess", s.AllowNonAdminAccess);
++                    foreach (KeyValuePair<string, int> value in s.GetValues())
++                        parameters.SetValue(value.Key, value.Value);
+                 }
+             }
+         }
+diff --git a/AmtPtpControlPanel.WinUI3/app.manifest b/AmtPtpControlPanel.WinUI3/app.manifest
+index 669eab9..0d5df75 100644
+--- a/AmtPtpControlPanel.WinUI3/app.manifest
++++ b/AmtPtpControlPanel.WinUI3/app.manifest
+@@ -5,7 +5,8 @@
+   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+     <security>
+       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
++        <!-- Runs as the user. Applying settings starts an elevated helper (see Elevation.cs). -->
++        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+       </requestedPrivileges>
+     </security>
+   </trustInfo>
+-- 
+2.43.0
+
