@@ -1,123 +1,24 @@
-# Magic Trackpad 2 voor Windows, met een configuratiescherm zoals op de Mac
+# Magic Trackpad 2 for Windows, with a Mac-like control panel
 
-Een fork van [vitoplantamura/MagicTrackpad2ForWindows](https://github.com/vitoplantamura/MagicTrackpad2ForWindows): de door Microsoft ondertekende driver voor de Apple Magic Trackpad 2, met een **volledig opnieuw ontworpen configuratiescherm**. Je beheert de trackpad ermee zoals op een Mac: vergelijkbare pagina's, geanimeerde voorbeelden van elk gebaar, en een pop-up als je de trackpad aanzet, net als bij Surface-accessoires.
+Based on [vitoplantamura/MagicTrackpad2ForWindows](https://github.com/vitoplantamura/MagicTrackpad2ForWindows): the Microsoft-signed driver for the Apple Magic Trackpad 2, with a **completely redesigned control panel** and a **one-click installer**. You manage the trackpad the way you would on a Mac: similar pages, animated previews of every gesture, and a pop-up when you switch the trackpad on, just like Surface accessories.
 
-De driver zelf is ongewijzigd (release v2.3). Al het werk in deze fork zit in het configuratiescherm (`AmtPtpControlPanel.WinUI3`).
+The driver itself is unchanged (release v2.3). All work in this project is in the control panel (`AmtPtpControlPanel.WinUI3`) and the installer.
 
-![Overzicht](assets/screenshots/overzicht.png)
+![Overview](assets/screenshots/overview.png)
 
-## Wat het configuratiescherm doet
+## Install
 
-### Indeling zoals de trackpad-instellingen van macOS
+Download `MagicTrackpad2-Setup-<version>-x64.exe` from [Releases](../../releases) and run it. The installer:
 
-| Pagina | Inhoud |
-|---|---|
-| **Overzicht** | Status (USB of Bluetooth, driver actief), batterijniveau, snelle instellingen als tegels, snelkoppelingen |
-| **Aanwijzen en klikken** | Snelheid aanwijzer, klikgedrag van de Force Touch-knop, klikkracht, stil klikken, tik om te klikken, secundaire klik, twee keer tikken om te slepen, precisie-opties |
-| **Scrollen en zoomen** | Natuurlijk scrollen, scrollen met twee vingers, knijpen om te zoomen |
-| **Meer gebaren** | De Windows-gebaren met drie en vier vingers, met de Mac-tegenhanger erbij (Taakweergave is Mission Control, Zoeken is Spotlight) |
-| **Live weergave** | Wat de trackpad op dit moment registreert: vingers, druk, handpalm |
-| **Algemeen** | Starten met Windows, taal, thema, gevoeligheid na typen, geavanceerde driver-opties |
+- installs the driver (v2.3, signed by Microsoft) and the control panel in one go;
+- adds a Start menu shortcut, optionally a desktop shortcut, and can start the app with Windows;
+- shows up in *Settings > Apps > Installed apps* for uninstalling, and asks whether to remove the driver too.
 
-Op elke pagina staat een getekende trackpad die het gebaar voordoet. Wijs je een instelling aan (of ga je er met Tab naartoe), dan laat hij precies dat gebaar zien.
+Requires Windows 11 x64; the Windows touchpad settings in the app require 24H2 or later. The installer is not code-signed (yet): SmartScreen shows *Unknown publisher*, choose *More info > Run anyway*. You can verify the file against the SHA-256 in the `.sha256` file of the release.
 
-![Aanwijzen en klikken](assets/screenshots/aanwijzen-en-klikken.png)
+Remove other trackpad drivers or tools first (imbushuo, the 2021 Apple driver, Magic Utilities, Trackpad++).
 
-![Scrollen en zoomen](assets/screenshots/scrollen-en-zoomen.png)
-
-### Twee soorten instellingen, duidelijk gescheiden
-
-- **Windows-touchpadinstellingen** (snelheid, tikken, scrollen, zoomen, gevoeligheid) werken **direct en zonder beheerdersrechten**. Ze gaan via de officiële Windows-API (`SPI_GETTOUCHPADPARAMETERS` / `SPI_SETTOUCHPADPARAMETERS`, Windows 11 24H2 en nieuwer). Wijzig je ze in Windows-instellingen, dan ziet de app dat meteen. Ze gelden voor alle touchpads op de pc, ook die van een laptop; de app zegt dat er ook bij.
-- **Driver-instellingen** (klikgedrag, klikkracht, stil klikken, precisie) hebben een **schildje**. Wijzig je er een, dan verschijnt onderin een balk met *Terugzetten* en *Toepassen*. Toepassen vraagt Windows om toestemming (UAC) en schrijft de instelling voor zowel de USB- als de Bluetooth-driver.
-
-![Toepassen-balk](assets/screenshots/toepassen-balk.png)
-
-De app zelf draait gewoon zonder beheerdersrechten. Alleen het opslaan van driver-instellingen gebeurt via een apart verhoogd hulpproces.
-
-### Trackpad vinden en koppelen, zoals Swift Pair
-
-De Magic Trackpad ondersteunt geen Swift Pair, dus de app zoekt zelf. Zolang er nog geen Magic Trackpad gekoppeld is, zoekt hij op de achtergrond naar ongekoppelde Bluetooth-apparaten (15 seconden zoeken, 15 seconden pauze, omdat zoeken de Bluetooth-radio bezet houdt). Zet je de trackpad aan, dan verschijnt rechtsonder een kaart:
-
-![Gevonden](assets/screenshots/kaart-gevonden.png)
-
-*Koppelen* koppelt direct, zonder code. Vraagt de trackpad om een code te vergelijken, of mislukt het koppelen, dan opent het Windows-venster *Apparaat toevoegen*. Is hij gekoppeld en verbonden, dan volgt de verbonden-kaart. Klik je daarop, dan opent het configuratiescherm.
-
-![Verbonden](assets/screenshots/kaart-verbonden.png)
-
-### Systeemvak
-
-- Een eigen icoon (een zilveren Magic Trackpad, per formaat apart getekend zodat hij ook op 16 px scherp is).
-- Tooltip en menu tonen de status en het batterijniveau, bijvoorbeeld *Verbonden via Bluetooth - 80%*.
-- Snelle schakelaars in het menu: *Tik om te klikken* en *Natuurlijk scrollen*.
-- Een melding als de batterij onder 20% komt (één keer per ontlading).
-- Minimaliseren en sluiten verbergen het venster in het systeemvak; *Afsluiten* staat in het menu.
-- *Starten met Windows* start de app verborgen in het systeemvak.
-- Er draait altijd maar één exemplaar; nog een keer starten haalt het bestaande venster naar voren.
-
-### Verder
-
-- Nederlands en Engels, licht en donker thema (of volgens Windows), Mica-achtergrond zoals Windows 11.
-- De status reageert binnen enkele seconden op verbinden en loskoppelen.
-- Schermlezers krijgen bij elke schakelaar de naam en de omschrijving.
-
-## Wat we gedaan hebben
-
-1. **Driver v2.3 geïnstalleerd** (AMD64, door Microsoft ondertekend) met `pnputil`. Release, installatielog en de SHA-256 staan in [`install/`](install/README.md).
-2. **Twee patches toegepast** op het origineel (commits `f512f11` en `75201a6`): het configuratiescherm draait zonder beheerdersrechten en kent Nederlands (0001), en het gebruikt .NET 10 in plaats van .NET 8, waarvan de ondersteuning is gestopt (0002).
-3. **Het configuratiescherm opnieuw opgebouwd**:
-
-| Commit | Wat |
-|---|---|
-| `07f8d4a` | Nieuw ontwerp in macOS-stijl, Windows-touchpadinstellingen, gebaren-animaties, Toepassen-balk, systeemvak met status en schakelaars, thema |
-| `d2a22dd`, `e900db9` | Zilveren trackpad-icoon voor systeemvak, venster, taakbalk en exe |
-| `7c21514` | Kaart bij de eerste keer verbinden |
-| `175ac51` | Nieuwe trackpad vinden en koppelen vanuit een kaart |
-| `7504167` | Uitgezette trackpad gold nog als verbonden: opgelost |
-| `ff55a54` | Uitzetten binnen enkele seconden zien in plaats van na een minuut |
-| `3bd29f1` | Driver-release, installatielog en patches in `install/` |
-| `08e19e8` | Via USB stond de driver ten onrechte als niet actief |
-| `8605c1e` | Installer |
-
-## Getest
-
-Op 2026-12-09 met een echte Magic Trackpad 2 (USB-C-model, PID 0324) via Bluetooth en USB, op Windows 11 25H2:
-
-| Test | Resultaat |
-|---|---|
-| Nieuwe trackpad aanzetten | Gevonden als *Magic Trackpad*, kaart verschenen |
-| Koppelen vanuit de kaart | Gekoppeld en verbonden; driver `AmtPtpHidFilter` actief op de trackpad |
-| Status en batterij | Verbonden via Bluetooth, 80% |
-| Toepassen, UAC goedgekeurd | Opgeslagen voor beide drivers, blijft bewaard na herstart |
-| Toepassen, UAC geweigerd | Niets gewijzigd, geen foutmelding, balk blijft staan |
-| Trackpad uit en weer aan | Status volgt binnen enkele seconden |
-| Windows-instellingen uit de app | Direct actief, oorspronkelijke waarden exact teruggezet na de test |
-| USB-kabel erin | Bluetooth laat los, USB-driver `AmtPtpDeviceUsbUm` actief, trackpad werkt |
-| Batterij via USB | 84%, na het aanzetten van *Drivertoegang zonder beheerdersrechten* en de kabel opnieuw insteken |
-| Kabel eruit en erin | Status en batterij binnen 3 seconden terug |
-| Gebaren met drie en vier vingers | Werken |
-
-**Nog niet getest:** de snelle schakelaars in het systeemvakmenu. Via USB geeft één onderdeel van de trackpad (`MI_00`, *USB Input Device*) foutcode 10; de trackpad zelf (`MI_01`) werkt gewoon.
-
-### Wat we onderweg ontdekten
-
-- **Na uitzetten blijft de trackpad lang "aanwezig".** Windows laat de Bluetooth-apparaten van een gekoppelde trackpad altijd staan, en haalt het HID-apparaat pas weg als de verbinding officieel verbroken is: gemeten **51 seconden** na het uitzetten. De Bluetooth-verbinding zelf meldt het binnen enkele seconden. De app kijkt daarom naar allebei.
-- **USB-instellingen leeg na de eerste keer via USB.** Toen de trackpad voor het eerst via USB werd aangesloten, waren de driver-instellingen voor USB leeg: via USB werkte de trackpad dus met de standaardwaarden (stil klikken uit). De app ziet dat en vraagt om *Toepassen*, dat de instellingen naar beide drivers schrijft.
-- **Batterij via USB alleen met drivertoegang.** De USB-driver geeft het batterijniveau via een named pipe die standaard alleen beheerders mogen openen. Met *Drivertoegang zonder beheerdersrechten* (Algemeen) aan mag de app het wel; de driver leest die instelling pas na opnieuw insteken. Zonder die instelling toont de app nu *Driver actief* met uitleg, in plaats van ten onrechte *Driver niet actief*.
-- **Batterij via Bluetooth zonder beheerdersrechten.** De Bluetooth-driver geeft het batterijniveau alleen aan beheerders. De app gebruikt dan het niveau dat Windows zelf bijhoudt (dat bleek te werken). Volgorde: Bluetooth-driver, USB-driver, Windows.
-
-## Installeren
-
-Download `MagicTrackpad2-Setup-<versie>-x64.exe` bij de releases en start hem. De installer:
-
-- installeert de driver (v2.3, door Microsoft ondertekend) en het configuratiescherm in één keer;
-- zet een snelkoppeling in Start en optioneel op het bureaublad, en start de app desgewenst met Windows;
-- staat in *Apps > Geïnstalleerde apps* om te verwijderen; daarbij vraagt hij of de driver ook weg moet.
-
-Vereist Windows 11 x64; de Windows-touchpadinstellingen in de app vereisen 24H2 of nieuwer. De installer is (nog) niet ondertekend: SmartScreen toont *Onbekende uitgever*, kies *Meer info > Toch uitvoeren*. Controleer eventueel de SHA-256 uit het `.sha256`-bestand bij de release.
-
-Verwijder eerst andere trackpad-drivers of -tools (imbushuo, de Apple-driver uit 2021, Magic Utilities, Trackpad++).
-
-**Stil installeren**, bijvoorbeeld als Win32-app in Intune:
+**Silent install**, for example as a Win32 app in Intune:
 
 ```powershell
 MagicTrackpad2-Setup-1.0.0-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="autostart"
@@ -125,65 +26,166 @@ MagicTrackpad2-Setup-1.0.0-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TAS
 
 | | |
 |---|---|
-| Verwijderen | `"C:\Program Files\Magic Trackpad 2 Control Panel\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES` (laat de driver staan) |
-| Detection rule | Bestand `C:\Program Files\Magic Trackpad 2 Control Panel\AmtPtpControlPanel.WinUI3.exe`, versie 1.0.0.0 of hoger |
+| Uninstall | `"C:\Program Files\Magic Trackpad 2 Control Panel\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES` (keeps the driver) |
+| Detection rule | File `C:\Program Files\Magic Trackpad 2 Control Panel\AmtPtpControlPanel.WinUI3.exe`, version 1.0.0.0 or higher |
 
-*Starten met Windows* is een instelling per gebruiker. Bij installatie als SYSTEM komt die niet bij de gebruiker terecht; die zet hem dan in de app aan.
+*Start with Windows* is a per-user setting. When installing as SYSTEM it does not reach the user; they can turn it on in the app.
 
-## Zelf bouwen
+## What the control panel does
 
-**Driver:** zie [`install/README.md`](install/README.md). Kort gezegd: zip uitpakken en als beheerder:
+### Laid out like the macOS trackpad settings
+
+| Page | Contents |
+|---|---|
+| **Overview** | Status (USB or Bluetooth, driver active), battery level, quick settings as tiles, shortcuts |
+| **Point & click** | Pointer speed, Force Touch button behaviour, click pressure, silent clicking, tap to click, secondary click, double-tap to drag, precision options |
+| **Scroll & zoom** | Natural scrolling, two-finger scrolling, pinch to zoom |
+| **More gestures** | The Windows three- and four-finger gestures, with their Mac counterpart (Task View is Mission Control, Search is Spotlight) |
+| **Live view** | What the trackpad registers right now: fingers, pressure, palm |
+| **General** | Start with Windows, language, theme, sensitivity after typing, advanced driver options |
+
+Every page has a drawn trackpad that performs the gesture. Hover over a setting (or Tab to it) and it shows exactly that gesture.
+
+![Point & click](assets/screenshots/point-and-click.png)
+
+![Scroll & zoom](assets/screenshots/scroll-and-zoom.png)
+
+### Two kinds of settings, clearly separated
+
+- **Windows touchpad settings** (speed, tapping, scrolling, zooming, sensitivity) apply **instantly and without administrator rights**. They use the official Windows API (`SPI_GETTOUCHPADPARAMETERS` / `SPI_SETTOUCHPADPARAMETERS`, Windows 11 24H2 and later). Change them in Windows Settings and the app picks it up immediately. They apply to every touchpad on the PC, including a laptop's own; the app says so.
+- **Driver settings** (click behaviour, click pressure, silent clicking, precision) carry a **shield**. Change one and a bar with *Revert* and *Apply* appears at the bottom. Apply asks Windows for permission (UAC) and writes the setting for both the USB and the Bluetooth driver.
+
+![Apply bar](assets/screenshots/apply-bar.png)
+
+The app itself runs without administrator rights. Only saving driver settings goes through a separate elevated helper process.
+
+### Find and pair the trackpad, like Swift Pair
+
+The Magic Trackpad does not support Swift Pair, so the app searches itself. As long as no Magic Trackpad is paired, it looks for unpaired Bluetooth devices in the background (15 seconds searching, 15 seconds pause, as searching keeps the Bluetooth radio busy). Switch the trackpad on and a card appears in the bottom-right corner:
+
+![Found](assets/screenshots/card-found.png)
+
+*Pair* pairs right away, without a code. If the trackpad asks to compare a code, or pairing fails, the Windows *Add a device* dialog opens. Once paired and connected, the connected card follows. Click it to open the control panel.
+
+![Connected](assets/screenshots/card-connected.png)
+
+### Notification area
+
+- Its own icon: a silver Magic Trackpad, drawn separately per size so it is sharp at 16 px too.
+- Tooltip and menu show status and battery level, for example *Connected via Bluetooth - 80%*.
+- Quick toggles in the menu: *Tap to click* and *Natural scrolling*.
+- A notification when the battery drops below 20% (once per discharge).
+- Minimise and close hide the window to the notification area; *Exit* is in the menu.
+- *Start with Windows* starts the app hidden in the notification area.
+- Only one instance runs; starting it again brings the existing window to the front.
+
+### Also
+
+- English and Dutch, light and dark theme (or follow Windows), Mica background like Windows 11.
+- The status follows connecting and disconnecting within seconds.
+- Screen readers get the name and description of every setting.
+
+## Changes compared to the original
+
+1. **Two patches** on the original control panel (commits `f512f11` and `75201a6`): it runs without administrator rights and speaks Dutch, and it targets .NET 10 instead of .NET 8, which is out of support.
+2. **The control panel rebuilt**:
+
+| Commit | What |
+|---|---|
+| `07f8d4a` | macOS-style redesign, Windows touchpad settings, gesture animations, Apply bar, notification area with status and toggles, theme |
+| `d2a22dd`, `e900db9` | Silver trackpad icon for notification area, window, taskbar and exe |
+| `7c21514` | Card the first time the trackpad connects |
+| `175ac51` | Find and pair a new trackpad from a card |
+| `7504167` | Fix: a switched-off trackpad still counted as connected |
+| `ff55a54` | Notice a switched-off trackpad within seconds instead of a minute |
+| `3bd29f1` | Driver release, install log and patches in `install/` |
+| `08e19e8` | Fix: over USB the driver showed as not active |
+| `8605c1e` | Installer |
+
+## Tested
+
+On 2026-12-09 with a real Magic Trackpad 2 (USB-C model, PID 0324) over Bluetooth and USB, on Windows 11 25H2:
+
+| Test | Result |
+|---|---|
+| Switch on a new trackpad | Found as *Magic Trackpad*, card appeared |
+| Pair from the card | Paired and connected; driver `AmtPtpHidFilter` active on the trackpad |
+| Status and battery | Connected via Bluetooth, 80% |
+| Apply, UAC approved | Saved for both drivers, kept after restart |
+| Apply, UAC declined | Nothing changed, no error, bar stays |
+| Trackpad off and on again | Status follows within seconds |
+| Windows settings from the app | Applied instantly, original values restored exactly after the test |
+| Plug in the USB cable | Bluetooth lets go, USB driver `AmtPtpDeviceUsbUm` active, trackpad works |
+| Battery over USB | 84%, after turning on *Driver access without administrator rights* and re-plugging the cable |
+| Unplug and replug the cable | Status and battery back within 3 seconds |
+| Three- and four-finger gestures | Work |
+| Installer | Installs driver and app, app runs without administrator rights afterwards |
+
+**Not tested yet:** the quick toggles in the notification area menu. Over USB one part of the trackpad (`MI_00`, *USB Input Device*) reports error code 10; the trackpad itself (`MI_01`) works fine.
+
+### Things worth knowing
+
+- **Connecting can take a minute.** After being off for a few minutes, the trackpad can take 30 to 70 seconds to connect over Bluetooth. **Click it once after switching it on** and it connects within a few seconds. Turning off *Allow the computer to turn off this device to save power* for the Bluetooth adapter (Device Manager) also helped in our tests.
+- **A switched-off trackpad stays "present" for a while.** Windows keeps the Bluetooth devices of a paired trackpad and only removes the HID device once the connection is officially dropped: measured **51 seconds** after switching off. The Bluetooth link itself reports it within seconds, so the app watches both.
+- **USB settings empty the first time over USB.** When the trackpad was first connected over USB, the USB driver settings were empty, so over USB it ran with the defaults (silent clicking off). The app notices the difference and asks you to *Apply*, which writes the settings to both drivers.
+- **Battery over USB needs driver access.** The USB driver reports the battery level through a named pipe that only administrators may open by default. With *Driver access without administrator rights* (General) turned on, the app can read it; the driver picks up that setting after re-plugging. Without it, the app shows *Driver active* with an explanation.
+- **Battery over Bluetooth without administrator rights.** The Bluetooth driver only gives the battery level to administrators. The app then uses the level Windows itself keeps. Order: Bluetooth driver, USB driver, Windows.
+
+## Build
+
+**Driver:** see [`install/README.md`](install/README.md). In short: unzip and, as administrator:
 
 ```powershell
 pnputil /add-driver AmtPtpDevice.inf /install
 ```
 
-**Installer bouwen** (vereist de .NET 10 SDK en Inno Setup 6: `winget install JRSoftware.InnoSetup`):
+**Installer** (requires the .NET 10 SDK and Inno Setup 6: `winget install JRSoftware.InnoSetup`):
 
 ```powershell
 .\installer\build-installer.ps1 -Version 1.0.0
 ```
 
-Resultaat: `installer\output\MagicTrackpad2-Setup-1.0.0-x64.exe` plus een `.sha256`. Het script controleert de hash van de driver-zip, publiceert de app met het versienummer erin en draait Inno Setup. De afbeelding in de wizard komt uit `installer/make-wizard-image.py` (Pillow).
+Output: `installer\output\MagicTrackpad2-Setup-1.0.0-x64.exe` plus a `.sha256`. The script checks the hash of the driver zip, publishes the app with the version stamped in and runs Inno Setup. The wizard image comes from `installer/make-wizard-image.py` (Pillow).
 
-**Alleen het configuratiescherm bouwen** (vereist de .NET 10 SDK):
+**Control panel only** (requires the .NET 10 SDK):
 
 ```powershell
 cd AmtPtpControlPanel.WinUI3
 dotnet publish -p:PublishProfile=win-x64-folder
 ```
 
-Resultaat: `AmtPtpControlPanel.WinUI3\bin\publish\win-x64-folder\AmtPtpControlPanel.WinUI3.exe`. Die map is zelfstandig (Windows App SDK en .NET zitten erin) en kan zo worden gekopieerd.
+Output: `AmtPtpControlPanel.WinUI3\bin\publish\win-x64-folder\AmtPtpControlPanel.WinUI3.exe`. The folder is self-contained (Windows App SDK and .NET included) and can be copied as is.
 
-### Opstartopties
+### Command-line options
 
-| Optie | Doel |
+| Option | Purpose |
 |---|---|
-| `--tray` | Verborgen starten in het systeemvak (gebruikt door *Starten met Windows*) |
-| `--preview-connect-popup` | De verbonden-kaart tonen zonder trackpad |
-| `--preview-found-popup` | De gevonden-kaart tonen; *Koppelen* slaagt na 2 seconden |
-| `--scan-log` | Zoeken, Bluetooth-verbinding en statuscontroles loggen naar `%TEMP%\amtptp-scan.txt` |
+| `--tray` | Start hidden in the notification area (used by *Start with Windows*) |
+| `--preview-connect-popup` | Show the connected card without a trackpad |
+| `--preview-found-popup` | Show the found card; *Pair* succeeds after 2 seconds |
+| `--scan-log` | Log searching, Bluetooth link and status checks to `%TEMP%\amtptp-scan.txt` |
 
-### Waar staat wat
+### Where things are
 
-| Bestand | Inhoud |
+| File | Contents |
 |---|---|
-| `MainWindow.xaml(.cs)` | Alle pagina's en de logica erachter |
-| `WindowsTouchpad.cs` | Lezen en schrijven van de Windows-touchpadinstellingen |
-| `GesturePreview.cs` | De geanimeerde trackpad met vingers |
-| `SettingsCard.cs` | Instellingenkaart in Windows 11-stijl, met schildje voor driver-instellingen |
-| `ConnectPopup.cs` | De gevonden- en verbonden-kaart |
-| `TrackpadFinder.cs` | Zoeken naar en koppelen van een nieuwe trackpad |
-| `TrackpadLink.cs` | De Bluetooth-verbinding volgen voor een snelle status |
-| `DeviceStatus.cs` | Verbinding, driver en batterij bepalen |
-| `TrayIcon.cs` | Systeemvak-icoon, menu en meldingen (eigen P/Invoke, geen extra pakketten) |
-| `AppLifetime.cs` | Eén exemplaar, starten met Windows |
-| `Resources/make-icon.py` | Tekent het trackpad-icoon en de afbeelding voor de kaarten |
+| `MainWindow.xaml(.cs)` | All pages and the logic behind them |
+| `WindowsTouchpad.cs` | Reading and writing the Windows touchpad settings |
+| `GesturePreview.cs` | The animated trackpad with fingers |
+| `SettingsCard.cs` | Windows 11-style settings card, with a shield for driver settings |
+| `ConnectPopup.cs` | The found and connected cards |
+| `TrackpadFinder.cs` | Searching for and pairing a new trackpad |
+| `TrackpadLink.cs` | Following the Bluetooth link for a fast status |
+| `DeviceStatus.cs` | Working out connection, driver and battery |
+| `TrayIcon.cs` | Notification area icon, menu and notifications (own P/Invoke, no extra packages) |
+| `AppLifetime.cs` | Single instance, start with Windows |
+| `Resources/make-icon.py` | Draws the trackpad icon and the image for the cards |
+| `installer/` | Inno Setup script, build script and wizard image |
 
-App-voorkeuren staan in `HKCU\Software\AmtPtpControlPanel`. Driver-instellingen staan onder de `Parameters`-sleutels van `AmtPtpHidFilter` (Bluetooth) en `AmtPtpDeviceUsbUm` (USB) in `HKLM`.
+App preferences live in `HKCU\Software\AmtPtpControlPanel`. Driver settings live under the `Parameters` keys of `AmtPtpHidFilter` (Bluetooth) and `AmtPtpDeviceUsbUm` (USB) in `HKLM`.
 
-## Licentie en credits
+## License and credits
 
-GPLv2, zie [`LICENSE`](LICENSE). De driver en het oorspronkelijke configuratiescherm zijn van [Vito Plantamura](https://github.com/vitoplantamura/MagicTrackpad2ForWindows), gebaseerd op het werk van [imbushuo](https://github.com/imbushuo/mac-precision-touchpad) en anderen. Het originele README met alle credits staat in [`README.upstream.md`](README.upstream.md).
+GPLv2, see [`LICENSE`](LICENSE). The driver and the original control panel are by [Vito Plantamura](https://github.com/vitoplantamura/MagicTrackpad2ForWindows), based on the work of [imbushuo](https://github.com/imbushuo/mac-precision-touchpad) and others. The original README with all credits is in [`README.upstream.md`](README.upstream.md).
 
-Apple en Magic Trackpad zijn merken van Apple Inc. Dit is een onafhankelijk project en wordt niet door Apple gemaakt, ondersteund of goedgekeurd.
+Apple and Magic Trackpad are trademarks of Apple Inc. This is an independent project, not made, supported or endorsed by Apple.

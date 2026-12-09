@@ -1,29 +1,31 @@
-# Installatie op deze pc
+# Driver release and patches
+
+The installer in the [Releases](../../../releases) installs all of this for you. This folder keeps the pieces it is built from.
 
 ## Driver
 
-`driver-v2.3/MT2FW11-amd64-20261111-MSSigned.zip` is de release v2.3 (AMD64, door Microsoft ondertekend) van het originele project. Geïnstalleerd op 2026-12-08 als beheerder:
+`driver-v2.3/MT2FW11-amd64-20261111-MSSigned.zip` is release v2.3 (AMD64, signed by Microsoft) of the original project. Manual install, as administrator, from the unzipped `AMD64` folder:
 
 ```powershell
 pnputil /add-driver AmtPtpDevice.inf /install
 ```
 
-Uitkomst staat in `driver-v2.3/pnputil-install.log` (gepubliceerd als `oem149.inf`).
+`driver-v2.3/pnputil-install.log` is the output of that command on the test PC.
 
-SHA-256 van de zip: `CBCC67302E03B83733A3C4E42B1667E6AE3BFE333B33879CDE2F4115A6608121`
+SHA-256 of the zip: `CBCC67302E03B83733A3C4E42B1667E6AE3BFE333B33879CDE2F4115A6608121` (checked by `installer/build-installer.ps1`).
 
 ## Patches
 
-`patches/` bevat de twee patches die met `git am` op het originele project zijn toegepast (commits `f512f11` en `75201a6`):
+`patches/` holds the two patches applied with `git am` to the original project (commits `f512f11` and `75201a6`):
 
-- 0001: configuratiescherm zonder beheerdersrechten, Nederlands, bouwen bij elke push
-- 0002: .NET 10 in plaats van .NET 8
+- 0001: control panel runs without administrator rights, adds Dutch, builds on every push
+- 0002: .NET 10 instead of .NET 8
 
-## Configuratiescherm bouwen
+## Build the control panel
 
 ```powershell
 cd AmtPtpControlPanel.WinUI3
 dotnet publish -p:PublishProfile=win-x64-folder
 ```
 
-Resultaat: `bin\publish\win-x64-folder\AmtPtpControlPanel.WinUI3.exe`
+Output: `bin\publish\win-x64-folder\AmtPtpControlPanel.WinUI3.exe`
