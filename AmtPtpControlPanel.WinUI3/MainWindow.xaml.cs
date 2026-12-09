@@ -43,6 +43,11 @@ namespace AmtPtpControlPanel.WinUI3
         // Windows sends a burst of device-change messages when a device connects; wait
         // until it is quiet before checking.
         private readonly DispatcherQueueTimer _deviceChangeTimer;
+        // Right after connecting Windows (and the driver) do not know the battery level
+        // yet: look again every few seconds for a while instead of waiting minutes.
+        private readonly DispatcherQueueTimer _batteryRetryTimer;
+        private DateTime _batteryRetryUntil = DateTime.MinValue;
+        private static readonly TimeSpan BatteryRetryWindow = TimeSpan.FromSeconds(60);
 
         // Windows touchpad settings (instant, no elevation).
         private TouchpadParameters? _touchpad;
@@ -99,6 +104,7 @@ namespace AmtPtpControlPanel.WinUI3
             }
 
             _deviceChangeTimer = CreateTimer(TimeSpan.FromSeconds(2), async () => await RefreshStatusAsync());
+            _batteryRetryTimer = CreateTimer(TimeSpan.FromSeconds(3), async () => await RefreshStatusAsync());
 
             try
             {
@@ -158,6 +164,7 @@ namespace AmtPtpControlPanel.WinUI3
                 }
                 _statusTimer?.Stop();
                 _deviceChangeTimer.Stop();
+                _batteryRetryTimer.Stop();
                 _settingChangeTimer.Stop();
                 _finder?.Dispose();
                 _link?.Dispose();
@@ -795,6 +802,7 @@ namespace AmtPtpControlPanel.WinUI3
                     _ = _link.AttachAsync();
 
                 _status = status;
+                ScheduleBatteryRetry(status);
 
                 UpdateStatusUi(status);
                 UpdateTrayTexts();
@@ -831,6 +839,21 @@ namespace AmtPtpControlPanel.WinUI3
                 _refreshPending = false;
                 await RefreshStatusAsync();
             }
+        }
+
+        private void ScheduleBatteryRetry(TrackpadStatus status)
+        {
+            if (status.Connection == TrackpadConnection.None || status.Battery != null)
+            {
+                _batteryRetryUntil = DateTime.MinValue;
+                _batteryRetryTimer.Stop();
+                return;
+            }
+
+            if (_batteryRetryUntil == DateTime.MinValue)
+                _batteryRetryUntil = DateTime.UtcNow + BatteryRetryWindow;
+            if (DateTime.UtcNow < _batteryRetryUntil)
+                Restart(_batteryRetryTimer);
         }
 
         private void UpdateStatusUi(TrackpadStatus status)
