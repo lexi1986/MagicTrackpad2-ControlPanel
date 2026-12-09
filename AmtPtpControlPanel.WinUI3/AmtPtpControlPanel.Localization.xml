@@ -187,6 +187,10 @@
     <String id="Zoom.Desc">Pinch or spread two fingers to zoom in or out</String>
     <String id="Popup.Hint">Click to set it up</String>
     <String id="Popup.Close">Close</String>
+    <String id="Found.Text">Found, ready to pair</String>
+    <String id="Found.Pair">Pair</String>
+    <String id="Found.Pairing">Pairing...</String>
+    <String id="Found.Paired">Paired, connecting...</String>
   </Language>
 
 
@@ -384,5 +388,9 @@
     <String id="Zoom.Desc">Knijp of spreid twee vingers om in of uit te zoomen</String>
     <String id="Popup.Hint">Klik om in te stellen</String>
     <String id="Popup.Close">Sluiten</String>
+    <String id="Found.Text">Gevonden, klaar om te koppelen</String>
+    <String id="Found.Pair">Koppelen</String>
+    <String id="Found.Pairing">Koppelen...</String>
+    <String id="Found.Paired">Gekoppeld, verbinden...</String>
   </Language>
 </Localization>

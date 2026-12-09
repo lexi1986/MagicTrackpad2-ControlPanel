@@ -46,6 +46,11 @@ namespace AmtPtpControlPanel.WinUI3
 
         // Windows touchpad settings (instant, no elevation).
         private TouchpadParameters? _touchpad;
+
+        // Finding a trackpad that is not paired yet.
+        private readonly TrackpadFinder? _finder;
+        private bool _finderDismissed;
+        private bool _checkingPaired;
         private readonly DispatcherQueueTimer _settingChangeTimer;
         private readonly DispatcherQueueTimer _speedTimer;
 
@@ -89,6 +94,16 @@ namespace AmtPtpControlPanel.WinUI3
             }
 
             _deviceChangeTimer = CreateTimer(TimeSpan.FromSeconds(2), async () => await RefreshStatusAsync());
+
+            try
+            {
+                _finder = new TrackpadFinder(DispatcherQueue);
+                _finder.Found += Finder_Found;
+            }
+            catch
+            {
+                _finder = null;
+            }
             _settingChangeTimer = CreateTimer(TimeSpan.FromMilliseconds(400), LoadTouchpad);
             _speedTimer = CreateTimer(TimeSpan.FromMilliseconds(250), WriteTouchpadFromUi);
 
@@ -122,6 +137,7 @@ namespace AmtPtpControlPanel.WinUI3
                 _statusTimer?.Stop();
                 _deviceChangeTimer.Stop();
                 _settingChangeTimer.Stop();
+                _finder?.Dispose();
                 StopPreviews();
                 LiveView.Shutdown();
                 _tray?.Dispose();
@@ -138,7 +154,7 @@ namespace AmtPtpControlPanel.WinUI3
             LoadTouchpad();
             UpdateTrayTexts();
             DispatcherQueue.TryEnqueue(async () => await RefreshStatusAsync());
-            DispatcherQueue.TryEnqueue(ShowConnectPopupPreviewIfRequested);
+            DispatcherQueue.TryEnqueue(HandleDeveloperSwitches);
         }
 
         /// <summary>Writes an embedded .ico to the temp folder (Windows loads icons from a file).</summary>
@@ -735,6 +751,7 @@ namespace AmtPtpControlPanel.WinUI3
                 UpdateTrayTexts();
                 CheckLowBattery(status);
                 CheckFirstConnect(status);
+                _ = UpdateFinderAsync(status);
 
                 if (showAdminHint && status.BluetoothNeedsAdmin && !Elevation.IsElevated)
                 {
@@ -833,19 +850,20 @@ namespace AmtPtpControlPanel.WinUI3
             ShowConnectPopup(status);
         }
 
+        // The window may never have been shown (started with Windows), so the cards take
+        // the theme from the setting rather than from the window.
+        private static ElementTheme CardTheme => ThemeSettings.Theme switch
+        {
+            1 => ElementTheme.Light,
+            2 => ElementTheme.Dark,
+            _ => Application.Current.RequestedTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light,
+        };
+
         private void ShowConnectPopup(TrackpadStatus status)
         {
             try
             {
-                // The window may never have been shown (started with Windows), so take the
-                // theme from the setting rather than from the window.
-                ElementTheme theme = ThemeSettings.Theme switch
-                {
-                    1 => ElementTheme.Light,
-                    2 => ElementTheme.Dark,
-                    _ => Application.Current.RequestedTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light,
-                };
-                ConnectPopup.Show(status, theme, () =>
+                ConnectPopup.ShowConnected(status, CardTheme, () =>
                 {
                     ShowFromTray();
                     NavView.SelectedItem = NavOverview;
@@ -857,22 +875,120 @@ namespace AmtPtpControlPanel.WinUI3
             }
         }
 
-        // Developer switch to see the card without a trackpad:
-        // AmtPtpControlPanel.WinUI3.exe --preview-connect-popup
-        private void ShowConnectPopupPreviewIfRequested()
+        // ---------------------------------------------------------------- finding a new trackpad
+
+        /// <summary>
+        /// Searches for an unpaired trackpad only while none is paired, and not again in
+        /// this session once the user closed the "found" card.
+        /// </summary>
+        private async Task UpdateFinderAsync(TrackpadStatus status)
         {
-            if (!Environment.GetCommandLineArgs().Skip(1).Contains("--preview-connect-popup", StringComparer.OrdinalIgnoreCase))
+            if (_finder == null)
                 return;
 
-            ShowConnectPopup(new TrackpadStatus
+            if (status.Connection != TrackpadConnection.None || _finderDismissed || _exiting)
             {
-                Connection = TrackpadConnection.Bluetooth,
-                DriverActive = true,
-                Battery = 78,
-                BatterySource = "Bluetooth",
-                Time = DateTime.Now,
-            });
+                _finder.Stop();
+                return;
+            }
+
+            if (_finder.IsRunning || _checkingPaired)
+                return;
+
+            _checkingPaired = true;
+            try
+            {
+                if (!await TrackpadFinder.IsTrackpadPairedAsync() && !_finderDismissed && !_exiting)
+                    _finder.Start();
+            }
+            finally
+            {
+                _checkingPaired = false;
+            }
         }
+
+        private void Finder_Found(string id, string name)
+        {
+            ShowFoundPopup(name, () => TrackpadFinder.PairAsync(id));
+        }
+
+        private void ShowFoundPopup(string name, Func<Task<bool>> pair)
+        {
+            try
+            {
+                ConnectPopup.ShowFound(name, CardTheme, pair,
+                    pairFailed: OpenAddDevice,
+                    dismissed: () =>
+                    {
+                        // "Not now": leave it to the user (Windows Settings) for this session.
+                        _finderDismissed = true;
+                        _finder?.Stop();
+                    });
+            }
+            catch
+            {
+            }
+        }
+
+        // The Windows "Add a device" dialog, which can show a pairing code if needed.
+        private static void OpenAddDevice()
+        {
+            foreach (string uri in new[] { "ms-settings-connectabledevices:devicediscovery", "ms-settings:bluetooth" })
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+                    return;
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        // Developer switches to see the cards without a trackpad:
+        //   --preview-connect-popup   the "connected" card
+        //   --preview-found-popup     the "found" card; Pair succeeds after 2 s
+        //   --scan-log                log the search for a new trackpad to %TEMP%\amtptp-scan.txt
+        private void HandleDeveloperSwitches()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            bool Has(string a) => args.Skip(1).Contains(a, StringComparer.OrdinalIgnoreCase);
+
+            if (Has("--preview-connect-popup"))
+                ShowConnectPopup(PreviewStatus());
+
+            if (Has("--preview-found-popup"))
+            {
+                ShowFoundPopup("Magic Trackpad", async () =>
+                {
+                    await Task.Delay(2000);
+                    // As if Windows then reports the trackpad as connected.
+                    StartOnce(DispatcherQueue.CreateTimer(), TimeSpan.FromSeconds(2), () => ShowConnectPopup(PreviewStatus()));
+                    return true;
+                });
+            }
+
+            if (Has("--scan-log") && _finder != null)
+                _finder.LogPath = Path.Combine(Path.GetTempPath(), "amtptp-scan.txt");
+        }
+
+        private static void StartOnce(DispatcherQueueTimer timer, TimeSpan delay, Action action)
+        {
+            timer.Interval = delay;
+            timer.IsRepeating = false;
+            timer.Tick += (s, e) => action();
+            timer.Start();
+        }
+
+        private static TrackpadStatus PreviewStatus() => new TrackpadStatus
+        {
+            Connection = TrackpadConnection.Bluetooth,
+            DriverActive = true,
+            Battery = 78,
+            BatterySource = "Bluetooth",
+            Time = DateTime.Now,
+        };
 
         // One warning per discharge: again only after the level went back up (charged).
         private void CheckLowBattery(TrackpadStatus status)
