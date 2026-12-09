@@ -128,6 +128,8 @@ def render(size):
 def main(out_ico, preview):
     images = [render(s) for s in SIZES]
     images[-1].save(out_ico, format='ICO', sizes=[(s, s) for s in SIZES], append_images=images[:-1])
+    # Large picture for the connect card.
+    images[-1].save(out_ico[:-4] + '.png')
 
     # Preview: each tray size enlarged (nearest) and at 1:1, on a dark and a light taskbar color.
     scale = 6

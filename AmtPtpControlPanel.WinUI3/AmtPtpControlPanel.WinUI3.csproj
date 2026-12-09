@@ -26,6 +26,7 @@
     <EmbeddedResource Include="AmtPtpControlPanel.Localization.xml" LogicalName="AmtPtpControlPanel.WinUI3.AmtPtpControlPanel.Localization.xml" />
     <!-- App, window and notification area icon, drawn per size by Resources\make-icon.py. -->
     <EmbeddedResource Include="Resources\Trackpad.ico" LogicalName="AmtPtpControlPanel.WinUI3.Trackpad.ico" />
+    <EmbeddedResource Include="Resources\Trackpad.png" LogicalName="AmtPtpControlPanel.WinUI3.Trackpad.png" />
   </ItemGroup>
 
 </Project>

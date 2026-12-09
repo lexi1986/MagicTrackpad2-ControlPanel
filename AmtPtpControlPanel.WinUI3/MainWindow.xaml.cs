@@ -138,6 +138,7 @@ namespace AmtPtpControlPanel.WinUI3
             LoadTouchpad();
             UpdateTrayTexts();
             DispatcherQueue.TryEnqueue(async () => await RefreshStatusAsync());
+            DispatcherQueue.TryEnqueue(ShowConnectPopupPreviewIfRequested);
         }
 
         /// <summary>Writes an embedded .ico to the temp folder (Windows loads icons from a file).</summary>
@@ -733,6 +734,7 @@ namespace AmtPtpControlPanel.WinUI3
                 UpdateStatusUi(status);
                 UpdateTrayTexts();
                 CheckLowBattery(status);
+                CheckFirstConnect(status);
 
                 if (showAdminHint && status.BluetoothNeedsAdmin && !Elevation.IsElevated)
                 {
@@ -784,9 +786,7 @@ namespace AmtPtpControlPanel.WinUI3
                 BatteryPercentText.Text = $"{level}%";
                 BatteryProgressBar.Visibility = Visibility.Visible;
 
-                int bucket = Math.Clamp((int)Math.Round(level / 10.0, MidpointRounding.AwayFromZero), 0, 10);
-                int glyphCode = status.BatterySource == "USB" ? 0xF5FD + bucket : 0xF5F2 + bucket;
-                BatteryIcon.Glyph = ((char)glyphCode).ToString();
+                BatteryIcon.Glyph = BatteryGlyph(status);
             }
             else
             {
@@ -801,6 +801,17 @@ namespace AmtPtpControlPanel.WinUI3
             BatteryStatusText.Text = status.BatterySource != null ? $"{time} ({status.BatterySource})" : time;
         }
 
+        /// <summary>Battery icon in steps of 10%, the charging variant over USB.</summary>
+        internal static string BatteryGlyph(TrackpadStatus status)
+        {
+            if (status.Battery is not uint level)
+                return "";
+
+            int bucket = Math.Clamp((int)Math.Round(level / 10.0, MidpointRounding.AwayFromZero), 0, 10);
+            int glyphCode = status.BatterySource == "USB" ? 0xF5FD + bucket : 0xF5F2 + bucket;
+            return ((char)glyphCode).ToString();
+        }
+
         private static CultureInfo AppCulture
         {
             get
@@ -808,6 +819,59 @@ namespace AmtPtpControlPanel.WinUI3
                 try { return CultureInfo.GetCultureInfo(LocalizationManager.CurrentLanguage); }
                 catch (CultureNotFoundException) { return CultureInfo.CurrentCulture; }
             }
+        }
+
+        // Shows the connect card the first time the trackpad is found on this PC.
+        private void CheckFirstConnect(TrackpadStatus status)
+        {
+            if (status.Connection == TrackpadConnection.None || _exiting)
+                return;
+            if (LiveViewSettings.Read("ConnectPopupShown", 0) != 0)
+                return;
+
+            LiveViewSettings.Write("ConnectPopupShown", 1);
+            ShowConnectPopup(status);
+        }
+
+        private void ShowConnectPopup(TrackpadStatus status)
+        {
+            try
+            {
+                // The window may never have been shown (started with Windows), so take the
+                // theme from the setting rather than from the window.
+                ElementTheme theme = ThemeSettings.Theme switch
+                {
+                    1 => ElementTheme.Light,
+                    2 => ElementTheme.Dark,
+                    _ => Application.Current.RequestedTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light,
+                };
+                ConnectPopup.Show(status, theme, () =>
+                {
+                    ShowFromTray();
+                    NavView.SelectedItem = NavOverview;
+                });
+            }
+            catch
+            {
+                // The card is a courtesy; the tray icon still shows the status.
+            }
+        }
+
+        // Developer switch to see the card without a trackpad:
+        // AmtPtpControlPanel.WinUI3.exe --preview-connect-popup
+        private void ShowConnectPopupPreviewIfRequested()
+        {
+            if (!Environment.GetCommandLineArgs().Skip(1).Contains("--preview-connect-popup", StringComparer.OrdinalIgnoreCase))
+                return;
+
+            ShowConnectPopup(new TrackpadStatus
+            {
+                Connection = TrackpadConnection.Bluetooth,
+                DriverActive = true,
+                Battery = 78,
+                BatterySource = "Bluetooth",
+                Time = DateTime.Now,
+            });
         }
 
         // One warning per discharge: again only after the level went back up (charged).

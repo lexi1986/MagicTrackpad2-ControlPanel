@@ -185,6 +185,8 @@
     <String id="Unavailable">Requires Windows 11 version 24H2 or later</String>
     <String id="Zoom">Pinch to zoom</String>
     <String id="Zoom.Desc">Pinch or spread two fingers to zoom in or out</String>
+    <String id="Popup.Hint">Click to set it up</String>
+    <String id="Popup.Close">Close</String>
   </Language>
 
 
@@ -380,5 +382,7 @@
     <String id="Unavailable">Vereist Windows 11 versie 24H2 of nieuwer</String>
     <String id="Zoom">Knijpen om te zoomen</String>
     <String id="Zoom.Desc">Knijp of spreid twee vingers om in of uit te zoomen</String>
+    <String id="Popup.Hint">Klik om in te stellen</String>
+    <String id="Popup.Close">Sluiten</String>
   </Language>
 </Localization>
