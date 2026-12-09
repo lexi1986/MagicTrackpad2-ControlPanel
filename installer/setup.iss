@@ -32,7 +32,7 @@ SetupIconFile=..\AmtPtpControlPanel.WinUI3\Resources\Trackpad.ico
 WizardStyle=modern
 ; Drawn by make-wizard-image.py.
 WizardImageFile=images\wizard-*.bmp
-WizardSmallImageFile=obj\small-*.bmp
+WizardSmallImageFile=images\small-*.bmp
 OutputDir=output
 OutputBaseFilename=MagicTrackpad2-Setup-{#AppVersion}-x64
 Compression=lzma2/ultra64

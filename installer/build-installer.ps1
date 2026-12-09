@@ -42,22 +42,7 @@ dotnet publish "$root\AmtPtpControlPanel.WinUI3\AmtPtpControlPanel.WinUI3.csproj
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 Get-ChildItem $appDir -Filter *.pdb -Recurse | Remove-Item
 
-# 3. Small wizard image, in the sizes Inno Setup picks from per DPI.
-Add-Type -AssemblyName System.Drawing
-$png = [Drawing.Image]::FromFile("$root\AmtPtpControlPanel.WinUI3\Resources\Trackpad.png")
-foreach ($size in 55, 64, 69, 83, 92, 110, 119, 138) {
-    $bmp = New-Object Drawing.Bitmap $size, $size
-    $g = [Drawing.Graphics]::FromImage($bmp)
-    $g.Clear([Drawing.Color]::White)
-    $g.InterpolationMode = 'HighQualityBicubic'
-    $g.DrawImage($png, 0, 0, $size, $size)
-    $g.Dispose()
-    $bmp.Save("$obj\small-$size.bmp", [Drawing.Imaging.ImageFormat]::Bmp)
-    $bmp.Dispose()
-}
-$png.Dispose()
-
-# 4. Installer.
+# 3. Installer. The wizard images come from make-wizard-image.py.
 Write-Host 'Installer...' -ForegroundColor Cyan
 & $iscc /Q "/DAppVersion=$Version" "/DAppDir=$appDir" "/DDriverDir=$driverDir" "$PSScriptRoot\setup.iss"
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
