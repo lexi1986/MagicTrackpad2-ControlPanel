@@ -183,3 +183,5 @@ App-voorkeuren staan in `HKCU\Software\AmtPtpControlPanel`. Driver-instellingen 
 ## Licentie en credits
 
 GPLv2, zie [`LICENSE`](LICENSE). De driver en het oorspronkelijke configuratiescherm zijn van [Vito Plantamura](https://github.com/vitoplantamura/MagicTrackpad2ForWindows), gebaseerd op het werk van [imbushuo](https://github.com/imbushuo/mac-precision-touchpad) en anderen. Het originele README met alle credits staat in [`README.upstream.md`](README.upstream.md).
+
+Apple en Magic Trackpad zijn merken van Apple Inc. Dit is een onafhankelijk project en wordt niet door Apple gemaakt, ondersteund of goedgekeurd.
