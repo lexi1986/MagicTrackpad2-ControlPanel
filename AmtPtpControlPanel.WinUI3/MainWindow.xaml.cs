@@ -51,6 +51,10 @@ namespace AmtPtpControlPanel.WinUI3
         private readonly TrackpadFinder? _finder;
         private bool _finderDismissed;
         private bool _checkingPaired;
+
+        // The Bluetooth link of the paired trackpad, for a quick "not connected".
+        private readonly TrackpadLink? _link;
+        private Action<string>? _diagLog;
         private readonly DispatcherQueueTimer _settingChangeTimer;
         private readonly DispatcherQueueTimer _speedTimer;
 
@@ -104,6 +108,17 @@ namespace AmtPtpControlPanel.WinUI3
             {
                 _finder = null;
             }
+
+            try
+            {
+                _link = new TrackpadLink(DispatcherQueue);
+                // Check right away: this is the quick signal, no need to wait for quiet.
+                _link.Changed += async () => await RefreshStatusAsync();
+            }
+            catch
+            {
+                _link = null;
+            }
             _settingChangeTimer = CreateTimer(TimeSpan.FromMilliseconds(400), LoadTouchpad);
             _speedTimer = CreateTimer(TimeSpan.FromMilliseconds(250), WriteTouchpadFromUi);
 
@@ -138,6 +153,7 @@ namespace AmtPtpControlPanel.WinUI3
                 _deviceChangeTimer.Stop();
                 _settingChangeTimer.Stop();
                 _finder?.Dispose();
+                _link?.Dispose();
                 StopPreviews();
                 LiveView.Shutdown();
                 _tray?.Dispose();
@@ -745,6 +761,17 @@ namespace AmtPtpControlPanel.WinUI3
             try
             {
                 TrackpadStatus status = await DeviceStatus.GetAsync();
+                _diagLog?.Invoke($"status (HID) {status.Connection}, link {_link?.IsConnected?.ToString() ?? "?"}");
+
+                // Windows keeps the HID devices for a while after the trackpad is switched
+                // off; the Bluetooth link says sooner that it is gone.
+                if (status.Connection == TrackpadConnection.Bluetooth && _link?.IsConnected == false)
+                    status = new TrackpadStatus { Connection = TrackpadConnection.None, Time = status.Time };
+
+                // Follows the paired trackpad from then on (does nothing once it does).
+                if (_link != null)
+                    _ = _link.AttachAsync();
+
                 _status = status;
 
                 UpdateStatusUi(status);
@@ -969,8 +996,19 @@ namespace AmtPtpControlPanel.WinUI3
                 });
             }
 
-            if (Has("--scan-log") && _finder != null)
-                _finder.LogPath = Path.Combine(Path.GetTempPath(), "amtptp-scan.txt");
+            if (Has("--scan-log"))
+            {
+                string log = Path.Combine(Path.GetTempPath(), "amtptp-scan.txt");
+                if (_finder != null)
+                    _finder.LogPath = log;
+                _diagLog = line =>
+                {
+                    try { File.AppendAllText(log, $"{DateTime.Now:HH:mm:ss.f} {line}{Environment.NewLine}"); }
+                    catch { }
+                };
+                if (_link != null)
+                    _link.Log = _diagLog;
+            }
         }
 
         private static void StartOnce(DispatcherQueueTimer timer, TimeSpan delay, Action action)
