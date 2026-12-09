@@ -64,13 +64,11 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Border
+            <Image
+                x:Name="TitleIcon"
                 Width="20"
-                Height="15"
-                VerticalAlignment="Center"
-                BorderBrush="{ThemeResource TextFillColorSecondaryBrush}"
-                BorderThickness="1.5"
-                CornerRadius="3" />
+                Height="20"
+                VerticalAlignment="Center" />
             <TextBlock
                 x:Name="TitleText"
                 Grid.Column="1"

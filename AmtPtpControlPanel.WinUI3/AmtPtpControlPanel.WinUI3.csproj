@@ -14,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <ApplicationIcon>Resources\Icon1.ico</ApplicationIcon>
+    <ApplicationIcon>Resources\Trackpad.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,9 +24,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="AmtPtpControlPanel.Localization.xml" LogicalName="AmtPtpControlPanel.WinUI3.AmtPtpControlPanel.Localization.xml" />
-    <EmbeddedResource Include="Resources\Icon1.ico" LogicalName="AmtPtpControlPanel.WinUI3.Icon1.ico" />
-    <!-- Notification area icon, drawn per size by Resources\make-tray-icon.py. -->
-    <EmbeddedResource Include="Resources\Tray.ico" LogicalName="AmtPtpControlPanel.WinUI3.Tray.ico" />
+    <!-- App, window and notification area icon, drawn per size by Resources\make-icon.py. -->
+    <EmbeddedResource Include="Resources\Trackpad.ico" LogicalName="AmtPtpControlPanel.WinUI3.Trackpad.ico" />
   </ItemGroup>
 
 </Project>

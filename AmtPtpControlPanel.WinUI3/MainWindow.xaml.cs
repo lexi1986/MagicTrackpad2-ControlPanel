@@ -78,13 +78,15 @@ namespace AmtPtpControlPanel.WinUI3
             // Use the Magic Trackpad icon for the window (Alt+Tab, Task View,
             // taskbar) instead of the default generated WinUI icon. The .ico is
             // embedded so it also works in single-file deployments.
-            string? windowIcon = ExtractIcon("AmtPtpControlPanel.WinUI3.Icon1.ico");
-            if (windowIcon != null)
-                AppWindow.SetIcon(windowIcon);
-
-            // The notification area gets its own icon: a silver trackpad drawn for each
-            // small size, as the photo-style app icon turns into a blur at 16 px.
-            string? iconPath = ExtractIcon("AmtPtpControlPanel.WinUI3.Tray.ico") ?? windowIcon;
+            // A silver trackpad, drawn separately for each size so it stays crisp in the
+            // notification area at 16 px as well as in Alt+Tab.
+            string? iconPath = ExtractIcon("AmtPtpControlPanel.WinUI3.Trackpad.ico");
+            if (iconPath != null)
+            {
+                AppWindow.SetIcon(iconPath);
+                // Windows picks the frame that fits the display scale.
+                TitleIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(iconPath));
+            }
 
             _deviceChangeTimer = CreateTimer(TimeSpan.FromSeconds(2), async () => await RefreshStatusAsync());
             _settingChangeTimer = CreateTimer(TimeSpan.FromMilliseconds(400), LoadTouchpad);
