@@ -49,7 +49,9 @@ namespace AmtPtpControlPanel.WinUI3
             List<string> bluetoothNodes = present
                 .Where(id => BluetoothIds.Any(b => id.Contains(b, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
-            bool bluetooth = bluetoothNodes.Count > 0;
+            // The BTHENUM nodes stay present as long as the trackpad is paired, also when it
+            // is switched off; the HID nodes only exist while it is connected.
+            bool bluetooth = bluetoothNodes.Any(id => id.StartsWith(@"HID\", StringComparison.OrdinalIgnoreCase));
 
             TrackpadConnection connection =
                 usb ? TrackpadConnection.Usb :
