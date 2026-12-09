@@ -21,13 +21,13 @@ Remove other trackpad drivers or tools first (imbushuo, the 2021 Apple driver, M
 **Silent install**, for example as a Win32 app in Intune:
 
 ```powershell
-MagicTrackpad2-Setup-1.0.0-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="autostart"
+MagicTrackpad2-Setup-1.0.1-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="autostart"
 ```
 
 | | |
 |---|---|
 | Uninstall | `"C:\Program Files\Magic Trackpad 2 Control Panel\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES` (keeps the driver) |
-| Detection rule | File `C:\Program Files\Magic Trackpad 2 Control Panel\AmtPtpControlPanel.WinUI3.exe`, version 1.0.0.0 or higher |
+| Detection rule | File `C:\Program Files\Magic Trackpad 2 Control Panel\AmtPtpControlPanel.WinUI3.exe`, version 1.0.1.0 or higher |
 
 *Start with Windows* is a per-user setting. When installing as SYSTEM it does not reach the user; they can turn it on in the app.
 
@@ -142,10 +142,10 @@ pnputil /add-driver AmtPtpDevice.inf /install
 **Installer** (requires the .NET 10 SDK and Inno Setup 6: `winget install JRSoftware.InnoSetup`):
 
 ```powershell
-.\installer\build-installer.ps1 -Version 1.0.0
+.\installer\build-installer.ps1 -Version 1.0.1
 ```
 
-Output: `installer\output\MagicTrackpad2-Setup-1.0.0-x64.exe` plus a `.sha256`. The script checks the hash of the driver zip, publishes the app with the version stamped in and runs Inno Setup. The wizard image comes from `installer/make-wizard-image.py` (Pillow).
+Output: `installer\output\MagicTrackpad2-Setup-1.0.1-x64.exe` plus a `.sha256`. The script checks the hash of the driver zip, publishes the app with the version stamped in and runs Inno Setup. The wizard images (large and small) come from `installer/make-wizard-image.py` (Pillow).
 
 **Control panel only** (requires the .NET 10 SDK):
 

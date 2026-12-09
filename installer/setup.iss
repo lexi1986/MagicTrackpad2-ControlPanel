@@ -3,7 +3,7 @@
 ; AppVersion, AppDir and DriverDir to the compiler.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #ifndef AppDir
   #error AppDir is not defined; run build-installer.ps1

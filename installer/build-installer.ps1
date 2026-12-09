@@ -1,12 +1,12 @@
 # Builds installer\output\MagicTrackpad2-Setup-<version>-x64.exe:
 # publishes the control panel, unpacks the driver from install\driver-v2.3 and runs Inno Setup.
 #
-#   .\installer\build-installer.ps1 -Version 1.0.0
+#   .\installer\build-installer.ps1 -Version 1.0.1
 #
 # Needs the .NET 10 SDK and Inno Setup 6 (winget install JRSoftware.InnoSetup).
 
 param(
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.0.1',
     [string]$DriverZip = "$PSScriptRoot\..\install\driver-v2.3\MT2FW11-amd64-20261111-MSSigned.zip",
     [string]$DriverSha256 = 'CBCC67302E03B83733A3C4E42B1667E6AE3BFE333B33879CDE2F4115A6608121'
 )
