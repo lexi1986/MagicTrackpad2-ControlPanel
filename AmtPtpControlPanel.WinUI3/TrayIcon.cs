@@ -51,6 +51,16 @@ namespace AmtPtpControlPanel.WinUI3
         private string _tooltip;
         private bool _added;
         private bool _disposed;
+        private int _addRetries;
+
+        // Right after sign-in the shell can refuse the icon without sending TaskbarCreated
+        // later, so a failed add is retried for a minute.
+        private const uint WM_TIMER = 0x0113;
+        private static readonly UIntPtr RetryTimerId = (UIntPtr)0x41505451;
+        private const int MaxAddRetries = 30;
+
+        /// <summary>True while the icon is in the notification area.</summary>
+        public bool IsAdded => _added;
 
         public string OpenText { get; set; } = "Open";
         public string ExitText { get; set; } = "Exit";
@@ -108,6 +118,11 @@ namespace AmtPtpControlPanel.WinUI3
             {
                 data.uVersion = NOTIFYICON_VERSION_4;
                 Shell_NotifyIcon(NIM_SETVERSION, ref data);
+                KillTimer(_hwnd, RetryTimerId);
+            }
+            else if (!_disposed && _addRetries < MaxAddRetries)
+            {
+                SetTimer(_hwnd, RetryTimerId, 2000, IntPtr.Zero);
             }
         }
 
@@ -136,9 +151,10 @@ namespace AmtPtpControlPanel.WinUI3
                 uint trayEvent = (uint)((long)lParam & 0xFFFF);
                 switch (trayEvent)
                 {
+                    // With NOTIFYICON_VERSION_4 a left click also sends WM_LBUTTONUP;
+                    // NIN_SELECT alone, or the window would be opened twice.
                     case NIN_SELECT:
                     case NIN_KEYSELECT:
-                    case WM_LBUTTONUP:
                         OpenRequested?.Invoke();
                         break;
                     case WM_CONTEXTMENU:
@@ -150,6 +166,17 @@ namespace AmtPtpControlPanel.WinUI3
 
             if (msg == _taskbarCreatedMessage && _taskbarCreatedMessage != 0)
                 Add();
+
+            if (msg == WM_TIMER && (ulong)(long)wParam == (ulong)RetryTimerId)
+            {
+                KillTimer(_hwnd, RetryTimerId);
+                if (!_added && !_disposed)
+                {
+                    _addRetries++;
+                    Add();
+                }
+                return IntPtr.Zero;
+            }
 
             if (msg == WM_DEVICECHANGE)
                 DevicesChanged?.Invoke();
@@ -230,6 +257,7 @@ namespace AmtPtpControlPanel.WinUI3
             if (_disposed)
                 return;
             _disposed = true;
+            KillTimer(_hwnd, RetryTimerId);
 
             if (_added)
             {
@@ -274,6 +302,12 @@ namespace AmtPtpControlPanel.WinUI3
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         private static extern bool Shell_NotifyIcon(uint message, ref NOTIFYICONDATA data);
+
+        [DllImport("user32.dll")]
+        private static extern UIntPtr SetTimer(IntPtr hwnd, UIntPtr id, uint elapse, IntPtr timerProc);
+
+        [DllImport("user32.dll")]
+        private static extern bool KillTimer(IntPtr hwnd, UIntPtr id);
 
         [DllImport("comctl32.dll")]
         private static extern bool SetWindowSubclass(IntPtr hWnd, SubclassProc proc, UIntPtr id, UIntPtr refData);

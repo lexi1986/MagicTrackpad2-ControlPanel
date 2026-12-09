@@ -34,6 +34,10 @@ namespace AmtPtpControlPanel.WinUI3
         private Action? _dismissed;
         private bool _pointerInside;
         private bool _closing;
+        // Set once the window is closed, also when a newer card closed it: timers and the
+        // pair continuation must not touch it after that.
+        private bool _closed;
+        private DispatcherQueueTimer? _animation;
 
         // ---------------------------------------------------------------- the two cards
 
@@ -116,6 +120,13 @@ namespace AmtPtpControlPanel.WinUI3
                 pairText.Text = T("Found.Pairing", "Pairing...");
 
                 bool ok = await pair();
+                if (card._closed)
+                {
+                    // A newer card (the connected one) took its place while pairing.
+                    if (!ok)
+                        pairFailed();
+                    return;
+                }
                 if (ok)
                 {
                     // The connected card follows as soon as Windows reports the trackpad.
@@ -244,11 +255,15 @@ namespace AmtPtpControlPanel.WinUI3
             _closeTimer = DispatcherQueue.CreateTimer();
             _closeTimer.Interval = showTime;
             _closeTimer.IsRepeating = false;
-            _closeTimer.Tick += (s, e) => { if (!_pointerInside) Dismiss(); };
+            _closeTimer.Tick += (s, e) => { if (!_pointerInside && !_closed) Dismiss(); };
 
             Closed += (s, e) =>
             {
+                _closed = true;
+                _closing = true;
                 _closeTimer.Stop();
+                _animation?.Stop();
+                _animation = null;
                 if (ReferenceEquals(_current, this))
                     _current = null;
                 Action? dismissedAction = _dismissed;
@@ -329,7 +344,7 @@ namespace AmtPtpControlPanel.WinUI3
             _closeTimer.Stop();
 
             Placement t = Target();
-            Animate(t.Y, t.Y + t.Slide / 2, 1, 0, TimeSpan.FromMilliseconds(180), Close);
+            Animate(t.Y, t.Y + t.Slide / 2, 1, 0, TimeSpan.FromMilliseconds(180), () => { if (!_closed) Close(); });
         }
 
         private void RestartCloseTimer(TimeSpan? interval = null)
@@ -355,10 +370,17 @@ namespace AmtPtpControlPanel.WinUI3
             }
 
             DateTime start = DateTime.UtcNow;
+            _animation?.Stop();
             DispatcherQueueTimer timer = DispatcherQueue.CreateTimer();
+            _animation = timer;
             timer.Interval = TimeSpan.FromMilliseconds(10);
             timer.Tick += (s, e) =>
             {
+                if (_closed)
+                {
+                    timer.Stop();
+                    return;
+                }
                 double p = Math.Min(1, (DateTime.UtcNow - start).TotalMilliseconds / duration.TotalMilliseconds);
                 double eased = 1 - Math.Pow(1 - p, 3);
                 AppWindow.Move(new Windows.Graphics.PointInt32(t.X, (int)Math.Round(fromY + (toY - fromY) * eased)));

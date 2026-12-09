@@ -74,6 +74,12 @@ namespace AmtPtpControlPanel.WinUI3
                 source = "Bluetooth";
                 btDriver = true;
             }
+            else if (BtDevice.LastOpenError == 0)
+            {
+                // The control device opened, so the driver runs; it just has no battery
+                // level yet (right after connecting).
+                btDriver = true;
+            }
             else if (BtDevice.LastOpenError == BtDevice.ERROR_ACCESS_DENIED)
             {
                 btNeedsAdmin = true;
@@ -97,6 +103,11 @@ namespace AmtPtpControlPanel.WinUI3
                 // Only the driver creates this pipe, so it is running.
                 usbDriver = true;
                 usbNeedsAdmin = true;
+            }
+            else if (usb && UsbDevice.LastResponded)
+            {
+                // The driver answered, but could not read the battery this time.
+                usbDriver = true;
             }
 
             // 3. The level Windows itself keeps for Bluetooth devices (Settings > Bluetooth
@@ -128,15 +139,24 @@ namespace AmtPtpControlPanel.WinUI3
             List<string> result = new List<string>();
             try
             {
-                if (CM_Get_Device_ID_List_Size(out uint size, null, CM_GETIDLIST_FILTER_PRESENT) != CR_SUCCESS || size == 0)
-                    return result;
+                // The list can grow between the two calls while devices come and go
+                // (a Bluetooth connect adds several at once): then ask again.
+                for (int attempt = 0; attempt < 5; attempt++)
+                {
+                    if (CM_Get_Device_ID_List_Size(out uint size, null, CM_GETIDLIST_FILTER_PRESENT) != CR_SUCCESS || size == 0)
+                        return result;
 
-                char[] buffer = new char[size];
-                if (CM_Get_Device_ID_List(null, buffer, size, CM_GETIDLIST_FILTER_PRESENT) != CR_SUCCESS)
-                    return result;
+                    char[] buffer = new char[size];
+                    uint cr = CM_Get_Device_ID_List(null, buffer, size, CM_GETIDLIST_FILTER_PRESENT);
+                    if (cr == CR_BUFFER_SMALL)
+                        continue;
+                    if (cr != CR_SUCCESS)
+                        return result;
 
-                // A list of NUL-terminated strings, ended by an empty one.
-                result.AddRange(new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries));
+                    // A list of NUL-terminated strings, ended by an empty one.
+                    result.AddRange(new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries));
+                    break;
+                }
             }
             catch
             {
@@ -187,6 +207,7 @@ namespace AmtPtpControlPanel.WinUI3
         };
 
         private const uint CR_SUCCESS = 0;
+        private const uint CR_BUFFER_SMALL = 0x1A;
         private const uint CM_GETIDLIST_FILTER_PRESENT = 0x00000100;
         private const uint DEVPROP_TYPE_BYTE = 0x00000003;
 

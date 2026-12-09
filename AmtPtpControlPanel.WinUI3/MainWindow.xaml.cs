@@ -62,7 +62,8 @@ namespace AmtPtpControlPanel.WinUI3
         private TrackpadSettings? _appliedDriver;
         private bool _syncNeeded;
 
-        public bool HasTrayIcon => _tray != null;
+        // Only when the icon is really there: a window hidden without an icon cannot be found.
+        public bool HasTrayIcon => _tray?.IsAdded == true;
 
         public MainWindow()
         {
@@ -149,6 +150,12 @@ namespace AmtPtpControlPanel.WinUI3
             RootGrid.ActualThemeChanged += (s, e) => UpdateTitleBarButtonColors();
             Closed += (s, e) =>
             {
+                // A tracking speed that was still waiting to be written.
+                if (_speedTimer.IsRunning)
+                {
+                    _speedTimer.Stop();
+                    WriteTouchpadFromUi();
+                }
                 _statusTimer?.Stop();
                 _deviceChangeTimer.Stop();
                 _settingChangeTimer.Stop();
@@ -216,7 +223,8 @@ namespace AmtPtpControlPanel.WinUI3
         private void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
         {
             // The close button (and Alt+F4) hides the window to the notification area.
-            if (_exiting || _tray == null)
+            // Without an icon in the tray (yet) there would be no way back: close normally.
+            if (_exiting || !HasTrayIcon)
                 return;
 
             args.Cancel = true;
@@ -226,7 +234,7 @@ namespace AmtPtpControlPanel.WinUI3
         private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
         {
             // Minimizing hides the window to the notification area instead of the taskbar.
-            if (_exiting || _tray == null || !sender.IsVisible)
+            if (_exiting || !HasTrayIcon || !sender.IsVisible)
                 return;
 
             if (sender.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
@@ -394,13 +402,15 @@ namespace AmtPtpControlPanel.WinUI3
             else if (SettingsService.NeedsSync())
             {
                 _syncNeeded = true;
-                ShowAdminInfo(T("Admin.SyncNeeded",
-                    "After a driver update, the USB and Bluetooth settings differ. Press Apply to use the settings shown here for both."));
+                ShowAdminInfo("Admin.SyncNeeded",
+                    "After a driver update, the USB and Bluetooth settings differ. Press Apply to use the settings shown here for both.");
             }
 
             LoadSettings();
             LoadTouchpad();
             WirePreviews();
+            // Wiring sets the default gesture; the chosen secondary click decides.
+            UpdateSecondaryPreviewGesture();
 
             _loaded = true;
             UpdateDirty();
@@ -529,8 +539,10 @@ namespace AmtPtpControlPanel.WinUI3
             foreach ((SettingsCard card, Gesture gesture) in rows)
             {
                 card.Gesture = gesture;
-                card.PointerEntered += (s, e) => ShowGesture(preview, caption, gesture);
-                card.GotFocus += (s, e) => ShowGesture(preview, caption, gesture);
+                // card.Gesture, not the captured one: secondary click switches between two
+                // fingers and the corner.
+                card.PointerEntered += (s, e) => ShowGesture(preview, caption, card.Gesture ?? gesture);
+                card.GotFocus += (s, e) => ShowGesture(preview, caption, card.Gesture ?? gesture);
             }
         }
 
@@ -619,7 +631,10 @@ namespace AmtPtpControlPanel.WinUI3
                 if (p == null)
                     return;
 
-                TrackingSpeedSlider.Value = Math.Clamp(p.CursorSpeed, 1, 20);
+                // Not while a slider move still waits to be written: the reload after an
+                // earlier write would put the slider back and that old value would be saved.
+                if (!_speedTimer.IsRunning)
+                    TrackingSpeedSlider.Value = Math.Clamp(p.CursorSpeed, 1, 20);
                 TapToClick.IsOn = p.TapEnabled;
                 TapDrag.IsOn = p.TapAndDragEnabled;
                 SecondaryClickCombo.SelectedIndex = (p.TwoFingerTapEnabled, p.RightClickZoneEnabled) switch
@@ -657,19 +672,26 @@ namespace AmtPtpControlPanel.WinUI3
             if (_loadingUi || _touchpad == null)
                 return;
 
+            // Only what the user changed here, compared with what was last read from Windows.
+            // Writing every field from the screen would undo a change made meanwhile in
+            // Windows Settings that this window has not picked up yet.
+            TouchpadParameters shown = _touchpad;
             int secondary = SecondaryClickCombo.SelectedIndex;
+            int speed = (int)Math.Round(TrackingSpeedSlider.Value);
+            bool twoFinger = secondary is 0 or 2;
+            bool corner = secondary is 1 or 2;
             TouchpadParameters? written = WindowsTouchpad.Update(p =>
             {
-                p.CursorSpeed = (int)Math.Round(TrackingSpeedSlider.Value);
-                p.TapEnabled = TapToClick.IsOn;
-                p.TapAndDragEnabled = TapDrag.IsOn;
-                p.TwoFingerTapEnabled = secondary is 0 or 2;
-                p.RightClickZoneEnabled = secondary is 1 or 2;
-                p.ScrollDirectionReversed = !NaturalScroll.IsOn;
-                p.PanEnabled = PanToggle.IsOn;
-                p.ZoomEnabled = ZoomToggle.IsOn;
-                p.AllowActiveWhenMousePresent = KeepActiveWithMouse.IsOn;
-                if (SensitivityCombo.SelectedIndex >= 0)
+                if (speed != Math.Clamp(shown.CursorSpeed, 1, 20)) p.CursorSpeed = speed;
+                if (TapToClick.IsOn != shown.TapEnabled) p.TapEnabled = TapToClick.IsOn;
+                if (TapDrag.IsOn != shown.TapAndDragEnabled) p.TapAndDragEnabled = TapDrag.IsOn;
+                if (secondary >= 0 && twoFinger != shown.TwoFingerTapEnabled) p.TwoFingerTapEnabled = twoFinger;
+                if (secondary >= 0 && corner != shown.RightClickZoneEnabled) p.RightClickZoneEnabled = corner;
+                if (NaturalScroll.IsOn != !shown.ScrollDirectionReversed) p.ScrollDirectionReversed = !NaturalScroll.IsOn;
+                if (PanToggle.IsOn != shown.PanEnabled) p.PanEnabled = PanToggle.IsOn;
+                if (ZoomToggle.IsOn != shown.ZoomEnabled) p.ZoomEnabled = ZoomToggle.IsOn;
+                if (KeepActiveWithMouse.IsOn != shown.AllowActiveWhenMousePresent) p.AllowActiveWhenMousePresent = KeepActiveWithMouse.IsOn;
+                if (SensitivityCombo.SelectedIndex >= 0 && SensitivityCombo.SelectedIndex != Math.Clamp(shown.SensitivityLevel, 0, 4))
                     p.SensitivityLevel = SensitivityCombo.SelectedIndex;
             });
 
@@ -783,14 +805,14 @@ namespace AmtPtpControlPanel.WinUI3
                 if (showAdminHint && status.BluetoothNeedsAdmin && !Elevation.IsElevated)
                 {
                     // The Bluetooth driver is installed, but its control device is admin-only.
-                    ShowAdminInfo(T("Admin.BatteryBluetooth",
-                        "The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings > Bluetooth & devices."),
+                    ShowAdminInfo("Admin.BatteryBluetooth",
+                        "The Bluetooth battery level can only be read as administrator. Windows also shows it under Settings > Bluetooth & devices.",
                         tag: "battery");
                 }
                 else if (showAdminHint && status.UsbNeedsAdmin && !Elevation.IsElevated)
                 {
-                    ShowAdminInfo(T("Admin.BatteryUsb",
-                        "The battery level over USB can only be read as administrator, unless 'Driver access without administrator rights' is on (General)."),
+                    ShowAdminInfo("Admin.BatteryUsb",
+                        "The battery level over USB can only be read as administrator, unless 'Driver access without administrator rights' is on (General).",
                         tag: "battery");
                 }
             }
@@ -950,7 +972,14 @@ namespace AmtPtpControlPanel.WinUI3
             try
             {
                 ConnectPopup.ShowFound(name, CardTheme, pair,
-                    pairFailed: OpenAddDevice,
+                    pairFailed: () =>
+                    {
+                        // Windows takes over (it can show a pairing code); a second card
+                        // for the same trackpad would only get in the way.
+                        _finderDismissed = true;
+                        _finder?.Stop();
+                        OpenAddDevice();
+                    },
                     dismissed: () =>
                     {
                         // "Not now": leave it to the user (Windows Settings) for this session.
@@ -1121,6 +1150,8 @@ namespace AmtPtpControlPanel.WinUI3
 
             UpdateQuickTiles();
             UpdateTrayTexts();
+            if (AdminInfoBar.IsOpen && _adminInfoText is (string key, string fallback))
+                AdminInfoBar.Message = T(key, fallback);
             if (_loaded)
             {
                 ShowGesture(PointPreview, PointCaption, PointPreview.Gesture);
@@ -1628,13 +1659,17 @@ namespace AmtPtpControlPanel.WinUI3
 
         // ================================================================ messages
 
-        private void ShowAdminInfo(string message, string tag = "sync")
+        // Key and fallback of the message shown, so a language switch can translate it.
+        private (string Key, string Fallback)? _adminInfoText;
+
+        private void ShowAdminInfo(string key, string fallback, string tag = "sync")
         {
             // The sync message asks for an action, so a battery hint must not replace it.
             if (tag != "sync" && AdminInfoBar.IsOpen && AdminInfoBar.Tag as string == "sync")
                 return;
 
-            AdminInfoBar.Message = message;
+            _adminInfoText = (key, fallback);
+            AdminInfoBar.Message = T(key, fallback);
             AdminInfoBar.Tag = tag;
             // Restarting elevated only helps with things the helper cannot do (the battery).
             RestartElevatedButton.Visibility = tag == "battery" ? Visibility.Visible : Visibility.Collapsed;

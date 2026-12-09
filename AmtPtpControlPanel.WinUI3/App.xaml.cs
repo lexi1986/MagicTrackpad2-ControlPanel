@@ -19,6 +19,29 @@ namespace AmtPtpControlPanel.WinUI3
 
             InitializeComponent();
             LocalizationManager.Initialize();
+
+            // A tray app that disappears without a trace is worse than one that keeps
+            // running after a failed UI action: log it and carry on.
+            UnhandledException += (s, e) =>
+            {
+                LogCrash(e.Exception);
+                e.Handled = true;
+            };
+        }
+
+        private static void LogCrash(Exception? ex)
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmtPtpControlPanel");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "errors.log"),
+                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {ex}{Environment.NewLine}");
+            }
+            catch
+            {
+            }
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs args)

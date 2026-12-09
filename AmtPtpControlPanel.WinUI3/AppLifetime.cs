@@ -17,8 +17,47 @@ namespace AmtPtpControlPanel.WinUI3
         private static EventWaitHandle? _showEvent;
         private static RegisteredWaitHandle? _wait;
 
-        /// <summary>Raised on a thread-pool thread when another start asks to show the window.</summary>
-        public static event Action? ShowRequested;
+        private static readonly object _gate = new();
+        private static Action? _showRequested;
+        private static bool _showPending;
+
+        /// <summary>
+        /// Raised on a thread-pool thread when another start asks to show the window. A
+        /// request that comes in before anyone listens (while this instance still starts)
+        /// is kept and delivered to the first handler.
+        /// </summary>
+        public static event Action? ShowRequested
+        {
+            add
+            {
+                bool deliver;
+                lock (_gate)
+                {
+                    _showRequested += value;
+                    deliver = _showPending;
+                    _showPending = false;
+                }
+                if (deliver)
+                    value?.Invoke();
+            }
+            remove
+            {
+                lock (_gate)
+                    _showRequested -= value;
+            }
+        }
+
+        private static void OnShowSignal()
+        {
+            Action? handler;
+            lock (_gate)
+            {
+                handler = _showRequested;
+                if (handler == null)
+                    _showPending = true;
+            }
+            handler?.Invoke();
+        }
 
         /// <summary>
         /// Returns true if this is the first instance. Otherwise asks the running instance
@@ -46,7 +85,7 @@ namespace AmtPtpControlPanel.WinUI3
 
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
             _wait = ThreadPool.RegisterWaitForSingleObject(_showEvent,
-                (_, _) => ShowRequested?.Invoke(), null, Timeout.Infinite, executeOnlyOnce: false);
+                (_, _) => OnShowSignal(), null, Timeout.Infinite, executeOnlyOnce: false);
             return true;
         }
 

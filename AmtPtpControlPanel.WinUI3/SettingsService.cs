@@ -166,8 +166,8 @@ namespace AmtPtpControlPanel.WinUI3
         }
 
         /// <summary>
-        /// Read-only check for what <see cref="SyncMissingValues"/> would fix: true if both
-        /// drivers are installed and a value exists in only one of their Parameters keys.
+        /// Read-only check: true if both drivers are installed and their Parameters keys
+        /// differ, a value missing in one of them or set to something else.
         /// Lets the Control Panel tell a non-elevated user to press Apply instead of
         /// asking for elevation at startup.
         /// </summary>
@@ -184,9 +184,11 @@ namespace AmtPtpControlPanel.WinUI3
                     using (RegistryKey? usb = usbService.OpenSubKey("Parameters"))
                     using (RegistryKey? bt = btService.OpenSubKey("Parameters"))
                     {
+                        // Missing in one key, or present in both with a different value: the
+                        // window shows the USB values, so Apply would make them equal.
                         foreach (string name in ValueNames)
                         {
-                            if ((GetInt32(usb, name) == null) != (GetInt32(bt, name) == null))
+                            if (GetInt32(usb, name) != GetInt32(bt, name))
                                 return true;
                         }
                     }

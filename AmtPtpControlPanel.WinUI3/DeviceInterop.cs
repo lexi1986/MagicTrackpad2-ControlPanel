@@ -29,6 +29,10 @@ namespace AmtPtpControlPanel.WinUI3
         /// the driver runs, but only lets administrators in (AllowNonAdminAccess is off).</summary>
         public static bool LastAccessDenied { get; private set; }
 
+        /// <summary>True when the last call got a complete answer from the driver, also a
+        /// failure status: the driver runs.</summary>
+        public static bool LastResponded { get; private set; }
+
         public static bool GetBattery(out uint result)
         {
             object? r = Send(CmdGetBattery);
@@ -45,6 +49,7 @@ namespace AmtPtpControlPanel.WinUI3
         private static object? Send(byte cmd)
         {
             LastAccessDenied = false;
+            LastResponded = false;
             try
             {
                 using (NamedPipeClientStream pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut))
@@ -66,6 +71,7 @@ namespace AmtPtpControlPanel.WinUI3
                         read += n;
                     }
 
+                    LastResponded = true;
                     byte status = response[0];
                     byte payload = response[1];
 
