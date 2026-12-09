@@ -14,7 +14,7 @@ SHA-256 van de zip: `CBCC67302E03B83733A3C4E42B1667E6AE3BFE333B33879CDE2F4115A66
 
 ## Patches
 
-`patches/` bevat de twee patches die met `git am` op het originele project zijn toegepast (commits op `master`):
+`patches/` bevat de twee patches die met `git am` op het originele project zijn toegepast (commits `f512f11` en `75201a6`):
 
 - 0001: configuratiescherm zonder beheerdersrechten, Nederlands, bouwen bij elke push
 - 0002: .NET 10 in plaats van .NET 8

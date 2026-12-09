@@ -63,18 +63,20 @@ De Magic Trackpad ondersteunt geen Swift Pair, dus de app zoekt zelf. Zolang er 
 ## Wat we gedaan hebben
 
 1. **Driver v2.3 geïnstalleerd** (AMD64, door Microsoft ondertekend) met `pnputil`. Release, installatielog en de SHA-256 staan in [`install/`](install/README.md).
-2. **Twee patches toegepast** op het origineel (`master`): het configuratiescherm draait zonder beheerdersrechten en kent Nederlands (0001), en het gebruikt .NET 10 in plaats van .NET 8, waarvan de ondersteuning is gestopt (0002).
-3. **Het configuratiescherm opnieuw opgebouwd** op de branch `mac-style-control-panel`:
+2. **Twee patches toegepast** op het origineel (commits `f512f11` en `75201a6`): het configuratiescherm draait zonder beheerdersrechten en kent Nederlands (0001), en het gebruikt .NET 10 in plaats van .NET 8, waarvan de ondersteuning is gestopt (0002).
+3. **Het configuratiescherm opnieuw opgebouwd**:
 
 | Commit | Wat |
 |---|---|
-| `10b9020` | Nieuw ontwerp in macOS-stijl, Windows-touchpadinstellingen, gebaren-animaties, Toepassen-balk, systeemvak met status en schakelaars, thema |
-| `54ea706`, `f45f94c` | Zilveren trackpad-icoon voor systeemvak, venster, taakbalk en exe |
-| `65858b1` | Kaart bij de eerste keer verbinden |
-| `7224e25` | Nieuwe trackpad vinden en koppelen vanuit een kaart |
-| `b29caa8` | Uitgezette trackpad gold nog als verbonden: opgelost |
-| `33755ee` | Uitzetten binnen enkele seconden zien in plaats van na een minuut |
-| `5b8b576` | Driver-release, installatielog en patches in `install/` |
+| `07f8d4a` | Nieuw ontwerp in macOS-stijl, Windows-touchpadinstellingen, gebaren-animaties, Toepassen-balk, systeemvak met status en schakelaars, thema |
+| `d2a22dd`, `e900db9` | Zilveren trackpad-icoon voor systeemvak, venster, taakbalk en exe |
+| `7c21514` | Kaart bij de eerste keer verbinden |
+| `175ac51` | Nieuwe trackpad vinden en koppelen vanuit een kaart |
+| `7504167` | Uitgezette trackpad gold nog als verbonden: opgelost |
+| `ff55a54` | Uitzetten binnen enkele seconden zien in plaats van na een minuut |
+| `3bd29f1` | Driver-release, installatielog en patches in `install/` |
+| `08e19e8` | Via USB stond de driver ten onrechte als niet actief |
+| `8605c1e` | Installer |
 
 ## Getest
 
